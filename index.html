@@ -123,6 +123,17 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3obj input{width:100%;background:#0e1619;border:1px solid #2d3b43;color:#e6eef1;border-radius:4px;padding:3px 4px;font:600 11px ui-monospace,Consolas,monospace}
 .d3obj .d3t{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .d3obj .d3b{display:flex;gap:4px;flex-wrap:wrap}
+.d3body{display:flex;gap:8px;align-items:stretch}
+.d3body .d3{flex:1;min-width:0}
+.d3side{width:240px;flex:0 0 240px;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:68vh}
+.d3sidehead{font:700 11.5px/1.2 system-ui;color:var(--ink);letter-spacing:.5px;text-transform:uppercase}
+.d3q,.d3cat{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 8px;font-size:12px}
+.d3list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:60px}
+.d3list button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;border-bottom-color:var(--line);color:var(--ink);padding:5px 6px;border-radius:5px;font-size:12px;cursor:pointer}
+.d3list button:hover{background:var(--accent-soft);border-color:var(--accent)}
+.d3list small{color:var(--muted);font:600 10px ui-monospace,Consolas,monospace;white-space:nowrap}
+.d3more{width:100%}
+@media(max-width:860px){.d3body{flex-direction:column}.d3side{width:auto;flex:none;max-height:210px}}
 #preview svg text,#preview svg line,#preview svg polyline{pointer-events:none}
 @media print{
  .steps{display:none!important}
@@ -1095,12 +1106,14 @@ function dsSpecCsv(){
  dl('mebelkod-spec.csv','\ufeff'+csv,'text/csv');
 }
 function dsAdd(){const sel=document.querySelector('#dsLib');dsAddModule(DS_LIB[+sel.value||0]);}
-function dsAddModule(m){if(!m)return;
+function dsNewItem(m){
  const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(20,m.d||600),h:m.h||720,x:0,z:0,rot:0};
  it.y0=m.y0||0; if(m.wall)it.wall=1;
  if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt; if(m.drawers)it.drawers=m.drawers;
  if(/Модуль|Шкаф|Тумба|Комод|Пенал|Ярус|Антресоль|Стеллаж|Остров|Стойка|Прихож/.test(m.n))it.door='две';
  if(/^(Модуль|Верхний ярус)/.test(m.n)){it.fas='плитка';it.hFas=600;}
+ return it;}
+function dsAddModule(m){if(!m)return;const it=dsNewItem(m);
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
  const bb={minX:0,maxX:m.w,minZ:0,maxZ:m.w2?Math.max(m.d,m.w2):m.d};
@@ -1113,6 +1126,14 @@ function dsAddModule(m){if(!m)return;
  for(let i=0;i<15&&!isAnt&&clash(cx,cz0);i++)cx+=stepX;
  it.x=Math.round(cx/10)*10;it.z=Math.round(cz0/10)*10;
  DS.items.push(it);DS_SEL=it.id;dsSave();dsShowInfo();dsDraw();}
+function dsAddTo3D(m){if(!m)return null;const it=dsNewItem(m);
+ const sel=DS.items.find(o=>o.id===DS_SEL)||DS.items[DS.items.length-1];
+ if(sel){const rr=(sel.rot||0)*Math.PI/180,dx=(sel.w||600)+10;
+  it.rot=sel.rot||0;it.x=Math.round((sel.x+dx*Math.cos(rr))/10)*10;it.z=Math.round((sel.z+dx*Math.sin(rr))/10)*10;}
+ else{try{const q=plan(P);const xs=q.pts.map(v=>v[0]),zs=q.pts.map(v=>v[1]);
+   it.x=Math.round(((Math.min(...xs)+Math.max(...xs))/2+(P.aptX||0))/10)*10;it.z=Math.round(((Math.min(...zs)+Math.max(...zs))/2+(P.aptZ||0))/10)*10;
+  }catch(e){it.x=1000;it.z=1000;}}
+ DS.items.push(it);DS_SEL=it.id;dsSave();dsShowInfo();dsDraw();return it;}
 function dsRotate(delta){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;
  const b0=dsWorldBox(it),cx=(b0.minX+b0.maxX)/2,cz=(b0.minZ+b0.maxZ)/2;
  it.rot=(((it.rot||0)+(delta||90))%360+360)%360;
@@ -1129,12 +1150,23 @@ function renderReport(){main().innerHTML=`<div class="noprint card"><div class="
 let R3=null;
 function loadThree(){if(window.THREE)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 let BM_ON=false;
+function d3PanelInit(){
+ const q=document.querySelector('#d3q'),cs=document.querySelector('#d3cat'),list=document.querySelector('#d3list');
+ if(!q||!list)return;
+ const cats=[...new Set(DS_LIB.map(m=>m.cat))];
+ cs.innerHTML='<option value="">Все модули</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ const paint=()=>{const s=(q.value||'').trim().toLowerCase(),c=cs.value;
+  const arr=DS_LIB.map((m,i)=>({m,i})).filter(({m})=>(!c||m.cat===c)&&(!s||m.n.toLowerCase().includes(s)));
+  list.innerHTML=arr.length?arr.map(({m,i})=>`<button data-act="d3-add" data-i="${i}">${esc(m.n)}<small>${m.w}×${m.d}</small></button>`).join(''):'<p class="hint" style="padding:6px">Ничего не найдено</p>';};
+ q.oninput=paint;cs.onchange=paint;paint();
+}
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div class="d3body"><aside class="d3side"><div class="d3sidehead">Модули</div><input id="d3q" class="d3q" placeholder="Поиск…"><select id="d3cat" class="d3cat"></select><div id="d3list" class="d3list"></div><button class="sm d3more" data-act="ds-catalog">Каталог Браво</button></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
- loadThree().then(()=>{if(view==='d3')start3D($('#d3'),rooms);}).catch(()=>{$('#d3').innerHTML='<p style="padding:16px">Не удалось загрузить 3D-модуль — нужен интернет.</p>';});}
+ d3PanelInit();
+  loadThree().then(()=>{if(view==='d3')start3D($('#d3'),rooms);}).catch(()=>{$('#d3').innerHTML='<p style="padding:16px">Не удалось загрузить 3D-модуль — нужен интернет.</p>';});}
 function stop3D(){if(!R3)return;if(R3.keyOff)R3.keyOff();cancelAnimationFrame(R3.raf);R3.ro.disconnect();R3.renderer.dispose();R3=null;}
 function makeLabel(txt,col='#111'){const c=document.createElement('canvas'),x=c.getContext('2d'),f=34;x.font=`bold ${f}px Arial`;c.width=Math.ceil(x.measureText(txt).width)+20;c.height=f+16;x.font=`bold ${f}px Arial`;x.fillStyle='rgba(255,255,255,.88)';x.fillRect(0,0,c.width,c.height);x.fillStyle=col;x.textBaseline='middle';x.fillText(txt,10,c.height/2);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));const h=.085;sp.scale.set(h*c.width/c.height,h,1);sp.renderOrder=10;return sp;}
@@ -1411,7 +1443,7 @@ function start3D(el,list){
  window.addEventListener('keydown',onKey);
  function zoom(f){if(st.r<.3){cam.fov=clamp(cam.fov*f,25,100);cam.updateProjectionMatrix();}else st.r=clamp(st.r*f,.4,60);}
  const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();});ro.observe(el);
- R3={renderer,ro,raf:0,labels,select,opDoors:()=>opAll(!anyOpen()),keyOff:()=>window.removeEventListener('keydown',onKey),setCam(v){cam.fov=55;cam.updateProjectionMatrix();if(v==='in'){const cu=R.find(o=>o.p.id===(P&&P.id));cam.fov=75;
+ R3={renderer,ro,raf:0,labels,select,opDoors:()=>opAll(!anyOpen()),addItem:it=>{addFurn(it);},pick:id=>pickFurn(id),keyOff:()=>window.removeEventListener('keydown',onKey),setCam(v){cam.fov=55;cam.updateProjectionMatrix();if(v==='in'){const cu=R.find(o=>o.p.id===(P&&P.id));cam.fov=75;
   if(cu){const q=cu.pts.map(pt=>cu.W2(pt[0],pt[1])),x0=Math.min(...q.map(v=>v.x)),x1=Math.max(...q.map(v=>v.x)),z0=Math.min(...q.map(v=>v.z)),z1=Math.max(...q.map(v=>v.z)),mx=(x0+x1)/2,mz=(z0+z1)/2;
    st.tg.set(mx,1.15,mz);st.r=Math.max(.6,Math.hypot(x1-x0,z1-z0)*.3);st.ph=1.47;st.th=Math.atan2(x0-mx,z0-mz);st.inRoom=true;}
   else{st.r=.01;st.tg.set(cx,1.55,cz);st.ph=Math.PI/2;}
@@ -1486,6 +1518,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'apt-rotate':await aptRotate();break;
  case 'apt-fit':APT_FIT=true;drawApartment();break;
  case 'ds-add':dsAdd();break;
+ case 'd3-add':{const m=DS_LIB[+d.i||0],it=dsAddTo3D(m);if(it&&R3&&R3.addItem)R3.addItem(it);else if(view==='d3')render3D();if(R3&&R3.pick)R3.pick(it.id);break;}
  case 'ds-rot':dsRotate(90);break;
  case 'ds-rot2':dsRotate(-90);break;
  case 'ds-del':dsDelete();break;
