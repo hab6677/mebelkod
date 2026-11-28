@@ -742,8 +742,22 @@ async function aptReset(){for(const p of APT_LIST){p.aptX=0;p.aptZ=0;p.aptRot=0;
 /* ---------- Дизайнер: мебель на плане ---------- */
 let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRAG=null,DS_PAN=null,DS_FIT=true;
 const DS_LIB=[
- {n:'Кухня прямая',w:2400,d:600,h:850},
- {n:'Кухня угловая',w:2400,d:600,h:850,w2:1800},
+ {n:'Модуль нижний 400',w:400,d:600,h:720},
+ {n:'Модуль нижний 500',w:500,d:600,h:720},
+ {n:'Модуль нижний 600',w:600,d:600,h:720},
+ {n:'Модуль нижний 800',w:800,d:600,h:720},
+ {n:'Модуль нижний 900',w:900,d:600,h:720},
+ {n:'Модуль под мойку 600',w:600,d:600,h:720},
+ {n:'Модуль под мойку 800',w:800,d:600,h:720},
+ {n:'Модуль под плиту 600',w:600,d:600,h:720},
+ {n:'Модуль под духовку 600',w:600,d:600,h:720},
+ {n:'Модуль с ящиками 2',w:600,d:600,h:720},
+ {n:'Модуль с ящиками 3',w:600,d:600,h:720},
+ {n:'Модуль с ящиками 4',w:600,d:600,h:720},
+ {n:'Модуль угловой 900',w:900,d:900,h:720},
+ {n:'Модуль угловой 1000',w:1000,d:1000,h:720},
+ {n:'Столешница',w:3000,d:600,h:40,y0:720},
+ {n:'Цоколь',w:3000,d:80,h:100},
  {n:'Антресоль кухонная',w:2400,d:350,h:300,y0:2200},
  {n:'Антресоль кухонная узкая',w:600,d:350,h:300,y0:2200},
  {n:'Антресоль шкафа',w:1000,d:600,h:400,y0:2000},
@@ -753,9 +767,12 @@ const DS_LIB=[
  {n:'Пенал со встроенным холодильником',w:600,d:650,h:2200},
  {n:'Пенал с СВЧ',w:600,d:600,h:2200},
  {n:'Пенал под технику',w:600,d:600,h:2200},
- {n:'Верхний ярус кухни',w:2400,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус угловой',w:2400,d:350,h:700,w2:1800,y0:1450,wall:1},
- {n:'Верхний ярус над техникой',w:600,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус 400',w:400,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус 600',w:600,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус 800',w:800,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус 900',w:900,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус 1200',w:1200,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус угловой',w:900,d:350,h:700,w2:900,y0:1450,wall:1},
  {n:'Верхние шкафы',w:2400,d:350,h:700,y0:1450,wall:1},
  {n:'Остров',w:1800,d:900,h:900},
  {n:'Барная стойка',w:1200,d:450,h:1050},
@@ -807,8 +824,8 @@ function dsWorldBox(it){const r=(it.rot||0)*Math.PI/180,c=Math.cos(r),sn=Math.si
 function dsParts(it){
  const T=16,back=3,gap=2,out=[];
  const nm=(it.n||'').toLowerCase();
- const isCase=/шкаф|кухня|тумба|комод|стеллаж|пенал|остров|стойка|ярус|антресоль|прихож/.test(nm)&&!/холодильник|духов|свч|микровол|плита|мойка|стиральн|посудомоеч/.test(nm);
- const isBed=/кровать/.test(nm),isTable=/стол/.test(nm),isSofa=/диван|кресло|пуф/.test(nm);
+ const isCase=/шкаф|кухня|модуль|тумба|комод|стеллаж|пенал|остров|стойка|ярус|антресоль|прихож/.test(nm)&&!/холодильник|духов|свч|микровол|плита|мойка|стиральн|посудомоеч/.test(nm);
+ const isBed=/кровать/.test(nm),isTable=/стол/.test(nm),isSofa=/диван|кресло|пуф/.test(nm),isTop=/столешниц/.test(nm),isBase=/цоколь/.test(nm);
  const caseParts=(w,d,h,suf)=>{
   const P=[],tr=Math.max(1,Math.floor((h-2*T-80)/350));
   P.push({n:'Боковина'+(suf||''),w:h,h:d,q:2,m:'ЛДСП 16',e:'передняя'});
@@ -819,9 +836,17 @@ function dsParts(it){
   P.push({n:'Фасад'+(suf||''),w:Math.max(50,w-4),h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
   return P;
  };
- if(isCase){
+ if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 38',e:'4 стороны'});}
+ else if(isBase){out.push({n:'Цоколь',w:it.w,h:it.h,q:1,m:'ЛДСП 16',e:'верх'});}
+ else if(isCase){
+  const dm=nm.match(/ящиками\s*(\d)/);
   if(it.w2){const w1=it.w,w2=Math.max(200,it.w2-it.d);out.push(...caseParts(w1,it.d,it.h,''));out.push(...caseParts(w2,it.d,it.h,' (2-я сторона)'));}
   else out.push(...caseParts(it.w,it.d,it.h,''));
+  if(dm&&!it.w2){const N=Math.min(6,+dm[1]),fh=(it.h-2*T)/N;
+   for(let i=0;i<out.length;i++)if(/^Фасад/.test(out[i].n)){out.splice(i,1);break;}
+   for(let i=0;i<N;i++)out.push({n:'Фасад ящика '+(i+1),w:it.w-4,h:Math.round(fh-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
+   out.push({n:'Корпус ящика',w:Math.max(150,it.w-2*T-26),h:Math.max(100,Math.round(fh-60)),q:N,m:'ЛДСП 16',e:'верх'});
+   out.push({n:'Дно ящика',w:Math.max(150,it.w-2*T-30),h:Math.max(100,Math.round(fh-64)),q:N,m:'ХДФ 3',e:'—'});}
  } else if(isBed){
   out.push({n:'Изголовье',w:it.w,h:Math.max(300,it.h),q:1,m:'ЛДСП 16',e:'4 стороны'});
   out.push({n:'Царга',w:it.d,h:Math.max(150,it.h-100),q:2,m:'ЛДСП 16',e:'верх'});
@@ -1066,7 +1091,7 @@ function dsAddModule(m){if(!m)return;
  const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(50,m.d||600),h:m.h||720,x:0,z:0,rot:0};
  it.y0=m.y0||0; if(m.wall)it.wall=1;
  if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt;
- if(/^Кухня/.test(m.n)){it.fas='плитка';it.hFas=600;}
+ if(/^(Модуль|Верхний ярус)/.test(m.n)){it.fas='плитка';it.hFas=600;}
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
  const bb={minX:0,maxX:m.w,minZ:0,maxZ:m.w2?Math.max(m.d,m.w2):m.d};
@@ -1193,10 +1218,14 @@ function start3D(el,list){
  const rl=R.map(o=>{if(rooms.length<2)return null;const sp=makeLabel(o.p.name||('Комната '+(o.ri+1)));sp.position.set(o.cx*s,.12,.02);sp.scale.multiplyScalar(3.2);o.g.add(sp);labels.push(sp);return sp;}).filter(Boolean);
  if(bmOn&&bmModel&&Array.isArray(bmModel.objects)&&bmModel.objects.length){
   const bmat=new TH.MeshStandardMaterial({color:0xc9a36b,roughness:.72,metalness:.05});
+  const bmats={},bcol=m=>{const k=String(m||'');if(bmats[k])return bmats[k];let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))%360;
+   const c=new TH.Color().setHSL(h/360,.22,.56);bmats[k]=new TH.MeshStandardMaterial({color:c,roughness:.68,metalness:.05});return bmats[k];};
   bmModel.objects.forEach(o=>{const mn=o.min,mx=o.max;if(!mn||!mx)return;
    const sx=(mx[0]-mn[0])*s,sy=(mx[1]-mn[1])*s,sz=(mx[2]-mn[2])*s;if(sx<=0||sy<=0||sz<=0)return;
-   const m=new TH.Mesh(new TH.BoxGeometry(Math.max(sx,.002),Math.max(sy,.002),Math.max(sz,.002)),bmat);
-   m.position.set((mn[0]+mx[0])/2*s,(mn[1]+mx[1])/2*s,(mn[2]+mx[2])/2*s);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+   const m=new TH.Mesh(new TH.BoxGeometry(Math.max(sx,.002),Math.max(sy,.002),Math.max(sz,.002)),bcol(o.mat));
+   m.position.set((mn[0]+mx[0])/2*s,(mn[1]+mx[1])/2*s,(mn[2]+mx[2])/2*s);m.castShadow=true;m.receiveShadow=true;
+   try{const eg=new TH.LineSegments(new TH.EdgesGeometry(m.geometry),new TH.LineBasicMaterial({color:0x3a2f22,transparent:true,opacity:.35}));m.add(eg);}catch(e2){}
+   scene.add(m);
    X0=Math.min(X0,mn[0]*s);X1=Math.max(X1,mx[0]*s);Z0=Math.min(Z0,mn[2]*s);Z1=Math.max(Z1,mx[2]*s);Hmax=Math.max(Hmax,mx[1]);});
  }
  // мебель из «Дизайнера»
