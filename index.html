@@ -742,38 +742,22 @@ async function aptReset(){for(const p of APT_LIST){p.aptX=0;p.aptZ=0;p.aptRot=0;
 /* ---------- Дизайнер: мебель на плане ---------- */
 let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRAG=null,DS_PAN=null,DS_FIT=true;
 const DS_LIB=[
- {n:'Модуль нижний 400',w:400,d:600,h:720},
- {n:'Модуль нижний 500',w:500,d:600,h:720},
- {n:'Модуль нижний 600',w:600,d:600,h:720},
- {n:'Модуль нижний 800',w:800,d:600,h:720},
- {n:'Модуль нижний 900',w:900,d:600,h:720},
- {n:'Модуль под мойку 600',w:600,d:600,h:720},
- {n:'Модуль под мойку 800',w:800,d:600,h:720},
- {n:'Модуль под плиту 600',w:600,d:600,h:720},
- {n:'Модуль под духовку 600',w:600,d:600,h:720},
- {n:'Модуль с ящиками 2',w:600,d:600,h:720},
- {n:'Модуль с ящиками 3',w:600,d:600,h:720},
- {n:'Модуль с ящиками 4',w:600,d:600,h:720},
- {n:'Модуль угловой 900',w:900,d:900,h:720},
- {n:'Модуль угловой 1000',w:1000,d:1000,h:720},
+ {n:'Модуль нижний',w:600,d:600,h:720},
+ {n:'Модуль под мойку',w:600,d:600,h:720},
+ {n:'Модуль под плиту',w:600,d:600,h:720},
+ {n:'Модуль под духовку',w:600,d:600,h:720},
+ {n:'Модуль с ящиками',w:600,d:600,h:720,drawers:3},
+ {n:'Модуль угловой',w:900,d:900,h:720},
  {n:'Столешница',w:3000,d:600,h:40,y0:720},
  {n:'Цоколь',w:3000,d:80,h:100},
- {n:'Антресоль кухонная',w:2400,d:350,h:300,y0:2200},
- {n:'Антресоль кухонная узкая',w:600,d:350,h:300,y0:2200},
- {n:'Антресоль шкафа',w:1000,d:600,h:400,y0:2000},
- {n:'Антресоль прихожей',w:1200,d:450,h:350,y0:2000},
+ {n:'Антресоль',w:1000,d:600,h:400,y0:2000},
  {n:'Пенал',w:600,d:600,h:2200},
  {n:'Пенал с духовкой',w:600,d:600,h:2200},
  {n:'Пенал со встроенным холодильником',w:600,d:650,h:2200},
  {n:'Пенал с СВЧ',w:600,d:600,h:2200},
  {n:'Пенал под технику',w:600,d:600,h:2200},
- {n:'Верхний ярус 400',w:400,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус 600',w:600,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус 800',w:800,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус 900',w:900,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус 1200',w:1200,d:350,h:700,y0:1450,wall:1},
+ {n:'Верхний ярус',w:600,d:350,h:700,y0:1450,wall:1},
  {n:'Верхний ярус угловой',w:900,d:350,h:700,w2:900,y0:1450,wall:1},
- {n:'Верхние шкафы',w:2400,d:350,h:700,y0:1450,wall:1},
  {n:'Остров',w:1800,d:900,h:900},
  {n:'Барная стойка',w:1200,d:450,h:1050},
  {n:'Шкаф',w:1000,d:600,h:2200},
@@ -784,8 +768,6 @@ const DS_LIB=[
  {n:'Стеллаж',w:800,d:400,h:1800},
  {n:'ТВ-тумба',w:1600,d:450,h:500},
  {n:'Кровать',w:1600,d:2000,h:500},
- {n:'Кровать двуспальная',w:1800,d:2000,h:500},
- {n:'Кровать односпальная',w:900,d:2000,h:500},
  {n:'Диван',w:2000,d:900,h:850},
  {n:'Диван угловой',w:2600,d:900,h:850,w2:1600},
  {n:'Кресло',w:900,d:900,h:850},
@@ -839,7 +821,7 @@ function dsParts(it){
  if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 38',e:'4 стороны'});}
  else if(isBase){out.push({n:'Цоколь',w:it.w,h:it.h,q:1,m:'ЛДСП 16',e:'верх'});}
  else if(isCase){
-  const dm=nm.match(/ящиками\s*(\d)/);
+  const dm=(it.drawers?[null,it.drawers]:nm.match(/ящиками\s*(\d)/));
   if(it.w2){const w1=it.w,w2=Math.max(200,it.w2-it.d);out.push(...caseParts(w1,it.d,it.h,''));out.push(...caseParts(w2,it.d,it.h,' (2-я сторона)'));}
   else out.push(...caseParts(it.w,it.d,it.h,''));
   if(dm&&!it.w2){const N=Math.min(6,+dm[1]),fh=(it.h-2*T)/N;
@@ -893,6 +875,7 @@ function dsShowInfo(){const el=document.querySelector('#dsInfo');if(!el)return;c
  const upRow=document.querySelector('#dsUpRow'); if(upRow)upRow.style.display=it&&it.hUp?'':'none';
  const fasRow=document.querySelector('#dsFasRow'); if(fasRow)fasRow.style.display=it&&it.fas!==undefined?'':'none';
  const fasSel=document.querySelector('[data-ds="fas"]'); if(fasSel&&it)fasSel.value=it.fas||'';
+ const drRow=document.querySelector('#dsDrRow'); if(drRow)drRow.style.display=it&&it.drawers!==undefined?'':'none';
  if(!it){el.textContent=DS.items.length?('Модулей: '+DS.items.length+' · выберите модуль на плане'):'Пока пусто — выберите модуль и нажмите «Добавить».';return;}
  el.textContent=it.n+' · '+Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?' + '+Math.round(it.w2):'')+' × '+Math.round(it.h)+' мм'+(it.hUp?' · верх '+Math.round(it.wUp||it.w)+'×'+Math.round(it.dUp||350)+'×'+Math.round(it.hUp)+' от пола '+Math.round(it.yUp||1450):'')+(it.hAnt?' · антресоль '+Math.round(it.hAnt):'')+(it.fas?' · фартук '+it.fas+' '+Math.round(it.hFas||600):'')+' · от пола '+Math.round(it.y0||0)+' · '+((it.rot||0)%360)+'°';
  const off=dsOffsets(it),offRow=document.querySelector('#dsOffRow');
@@ -969,7 +952,8 @@ async function renderDesigner(){
      <div class="grid2"><label class="f"><span>Высота фартука, мм</span><input type="number" data-ds="hFas" inputmode="numeric"></label></div></div>
     <div class="grid2"><label class="f"><span>Высота, мм</span><input type="number" data-ds="h" inputmode="numeric"></label>
      <label class="f"><span>Отступ от пола, мм</span><input type="number" data-ds="y0" inputmode="numeric"></label></div>
-    <div class="grid2"><label class="f"><span>Угол поворота, °</span><input type="number" data-ds="rot" inputmode="numeric"></label></div>
+    <div class="grid2"><label class="f"><span>Угол поворота, °</span><input type="number" data-ds="rot" inputmode="numeric"></label>
+     <label class="f" id="dsDrRow" style="display:none"><span>Ящиков, шт</span><input type="number" data-ds="drawers" inputmode="numeric"></label></div>
     <div id="dsOffRow" style="display:none"><h3 style="margin:10px 0 6px">Отступы от стен, мм</h3>
      <div class="grid2"><label class="f"><span>Слева</span><input type="number" data-ds="offL" inputmode="numeric"></label>
      <label class="f"><span>Справа</span><input type="number" data-ds="offR" inputmode="numeric"></label></div>
@@ -1014,7 +998,7 @@ async function renderDesigner(){
    else if(f==='offT')it.z=b.minZ+v1-offT0;
    else it.z=b.maxZ-v1-offB0;
    it.x=Math.round(it.x);it.z=Math.round(it.z);dsSave();dsShowInfo();dsDraw();return;}
-  if(f==='w')it.w=v;else if(f==='d')it.d=v;else if(f==='w2')it.w2=v;else if(f==='hUp'){it.hUp=v;if(!it.dUp)it.dUp=350;}else if(f==='dUp')it.dUp=v;else if(f==='hAnt')it.hAnt=v;else if(f==='hFas')it.hFas=v;else if(f==='y0')it.y0=v;else if(f==='wUp')it.wUp=Math.max(20,v);else if(f==='yUp')it.yUp=v;else it.h=v;
+  if(f==='w')it.w=v;else if(f==='d')it.d=v;else if(f==='w2')it.w2=v;else if(f==='hUp'){it.hUp=v;if(!it.dUp)it.dUp=350;}else if(f==='dUp')it.dUp=v;else if(f==='hAnt')it.hAnt=v;else if(f==='hFas')it.hFas=v;else if(f==='y0')it.y0=v;else if(f==='drawers')it.drawers=Math.max(1,Math.min(8,v));else if(f==='wUp')it.wUp=Math.max(20,v);else if(f==='yUp')it.yUp=v;else it.h=v;
   dsShowInfo();dsDraw();dsSave();});
  const bf=main().querySelector('#dsBazisFile');
  if(bf)bf.onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -1090,7 +1074,7 @@ function dsAdd(){const sel=document.querySelector('#dsLib');dsAddModule(DS_LIB[+
 function dsAddModule(m){if(!m)return;
  const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(50,m.d||600),h:m.h||720,x:0,z:0,rot:0};
  it.y0=m.y0||0; if(m.wall)it.wall=1;
- if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt;
+ if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt; if(m.drawers)it.drawers=m.drawers;
  if(/^(Модуль|Верхний ярус)/.test(m.n)){it.fas='плитка';it.hFas=600;}
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
