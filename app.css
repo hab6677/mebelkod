@@ -264,3 +264,10 @@ nav.tabs button.on{background:linear-gradient(90deg,rgba(227,180,95,.16),rgba(22
 nav.tabs button{background:#0f1518!important;border-color:#232e35!important;color:#b9c6cc!important}
 button.on{background:#1a1710!important;color:var(--gold-hi)!important;border-color:#6d5323!important}
 .aptwarn{font-size:11px;color:#ffb0a2;white-space:nowrap;align-self:center}
+.dsgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.dsside{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:12px}
+.dsside h3{margin:0 0 6px}
+.dsside .f{margin-bottom:8px}
+@media(max-width:1000px){.dsgrid{grid-template-columns:1fr}.dsside{order:2}}
+#dsCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#dsCanvas:active{cursor:grabbing}

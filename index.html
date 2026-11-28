@@ -134,7 +134,7 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="МК">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 
@@ -277,7 +277,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 
 /* ---------- состояние ---------- */
 let P=null,view='home',cw=0,selId=null,editItem=null,editNew=false,editIdx=-1,newP=null,PV=null,saveT=null;
-const VIEWS=[['obj','Объект'],['walls','Стены'],['room','Помещение'],['apartment','Квартира'],['draw','Чертёж 2D'],['d3','3D'],['report','Отчёт']];
+const VIEWS=[['obj','Объект'],['walls','Стены'],['room','Помещение'],['apartment','Квартира'],['design','Дизайнер'],['draw','Чертёж 2D'],['d3','3D'],['report','Отчёт']];
 const main=()=>$('#main');
 
 function save(){if(!P)return;P.updated=Date.now();updateProjectbar();clearTimeout(saveT);saveT=setTimeout(flush,400);}
@@ -480,7 +480,7 @@ function render(){document.getElementById('main').classList.remove('walls-layout
  const cnt=checks(P).filter(c=>c.lvl==='err').length;
  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button data-act="view" data-v="${k}" class="${view===k?'on':''}">${l}${k==='check'&&cnt?` <span class="badge">${cnt}</span>`:''}</button>`).join('');
  $('#steps').innerHTML=stepsHTML(cnt);
- ({obj:renderObj,walls:renderWalls,room:renderRoom,apartment:renderApartment,check:renderCheck,draw:renderDraw,d3:render3D,report:renderReport})[view]();if(view==='walls')requestAnimationFrame(layoutWalls);updateStatusbar();}
+ ({obj:renderObj,walls:renderWalls,room:renderRoom,apartment:renderApartment,design:renderDesigner,check:renderCheck,draw:renderDraw,d3:render3D,report:renderReport})[view]();if(view==='walls')requestAnimationFrame(layoutWalls);updateStatusbar();}
 
 async function renderHome(){const list=(await DB.all()).sort((a,b)=>(b.updated||0)-(a.updated||0));if(P&&view!=='home')return;
  const cards=list.map(p=>`<article class="pcard"><div class="pcard-main" data-act="open" data-id="${p.id}"><b>${esc(p.name||'Без названия')}</b><small>${RT[p.type]||'Комната'} · стен: ${p.walls.length} · ${new Date(p.updated||p.created).toLocaleDateString('ru')}</small><small class="paddr">${p.address?esc(p.address):'адрес не указан'}</small></div><button class="sm danger" data-act="pdel" data-id="${p.id}">Удалить</button></article>`).join('');
@@ -739,6 +739,92 @@ async function aptSeparate(){const before=APT_LIST.map(p=>p.aptX+'|'+p.aptZ);apt
 async function aptRotate(){const p=APT_LIST.find(x=>x.id===APT_SEL);if(!p)return;p.aptRot=((p.aptRot||0)+90)%360;p.aptSet=true;aptFixOverlaps(APT_LIST);for(const q of APT_LIST)await DB.put(q);aptShowInfo();drawApartment();}
 async function aptReset(){for(const p of APT_LIST){p.aptX=0;p.aptZ=0;p.aptRot=0;p.aptSet=false;await DB.put(p);}APT_SEL=null;renderApartment();}
 
+/* ---------- Дизайнер: мебель на плане ---------- */
+let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRAG=null,DS_PAN=null,DS_FIT=true;
+const DS_LIB=[
+ {n:'Шкаф',w:1000,d:600,h:2200},{n:'Шкаф-купе',w:1600,d:650,h:2400},{n:'Тумба',w:800,d:450,h:850},
+ {n:'Комод',w:1000,d:500,h:900},{n:'Стеллаж',w:800,d:400,h:1800},{n:'Кровать',w:1600,d:2000,h:500},
+ {n:'Диван',w:2000,d:900,h:850},{n:'Стол',w:1200,d:700,h:750},{n:'Стул',w:450,d:450,h:900},
+ {n:'Холодильник',w:600,d:650,h:1800},{n:'Плита',w:600,d:600,h:850},{n:'Мойка',w:600,d:600,h:850},
+ {n:'Стиральная машина',w:600,d:600,h:850},{n:'Унитаз',w:400,d:650,h:400},{n:'Ванна',w:1700,d:750,h:550}
+];
+function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}}
+function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}}
+function dsScreen(x,z){return{x:DS_VIEW.ox+x*DS_VIEW.scale,y:DS_VIEW.oy+z*DS_VIEW.scale};}
+function dsWorld(x,y){return{x:(x-DS_VIEW.ox)/DS_VIEW.scale,z:(y-DS_VIEW.oy)/DS_VIEW.scale};}
+function dsHit(it,wx,wz){const r=(it.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=wx-it.x,dz=wz-it.z,lx=dx*c+dz*s,lz=-dx*s+dz*c;return Math.abs(lx)<=it.w/2&&Math.abs(lz)<=it.d/2;}
+function dsShowInfo(){const el=document.querySelector('#dsInfo');if(!el)return;const it=DS.items.find(x=>x.id===DS_SEL);
+ if(!it){el.textContent=DS.items.length?('Модулей: '+DS.items.length+' · выберите модуль на плане'):'Пока пусто — выберите модуль и нажмите «Добавить».';return;}
+ el.textContent=it.n+' · '+Math.round(it.w)+' × '+Math.round(it.d)+' × '+Math.round(it.h)+' мм · '+((it.rot||0)%360)+'°';
+ const set=(k,v)=>{const e=document.querySelector('[data-ds="'+k+'"]');if(e&&+e.value!==v)e.value=v;};
+ set('w',Math.round(it.w));set('d',Math.round(it.d));set('h',Math.round(it.h));
+}
+function dsDraw(){
+ const c=document.querySelector('#dsCanvas');if(!c)return;const r=c.getBoundingClientRect();if(r.width<20)return;
+ const dpr=Math.min(2,devicePixelRatio||1);c.width=r.width*dpr;c.height=r.height*dpr;const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const W=r.width,H=r.height;
+ const pts=[];DS_ROOMS.forEach(p=>aptPoints(p).forEach(q=>{const w=aptTransform(p,q);pts.push(w);}));
+ if(DS_FIT&&pts.length){const xs=pts.map(q=>q.x),zs=pts.map(q=>q.z),pad=70,mnX=Math.min(...xs),mxX=Math.max(...xs),mnZ=Math.min(...zs),mxZ=Math.max(...zs);
+  DS_VIEW.scale=Math.min((W-pad*2)/Math.max(800,mxX-mnX),(H-pad*2)/Math.max(800,mxZ-mnZ));DS_VIEW.ox=(W-(mxX-mnX)*DS_VIEW.scale)/2-mnX*DS_VIEW.scale;DS_VIEW.oy=(H-(mxZ-mnZ)*DS_VIEW.scale)/2-mnZ*DS_VIEW.scale;DS_FIT=false;}
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b1114';ctx.fillRect(0,0,W,H);
+ const a=dsWorld(0,0),b=dsWorld(W,H),step=[100,250,500,1000,2000,5000].find(v=>v*DS_VIEW.scale>=14)||10000;
+ ctx.strokeStyle='#1f2a30';ctx.lineWidth=1;
+ for(let x=Math.floor(a.x/step)*step;x<=b.x;x+=step){const p=dsScreen(x,0);ctx.beginPath();ctx.moveTo(p.x,0);ctx.lineTo(p.x,H);ctx.stroke();}
+ for(let z=Math.floor(a.z/step)*step;z<=b.z;z+=step){const p=dsScreen(0,z);ctx.beginPath();ctx.moveTo(0,p.y);ctx.lineTo(W,p.y);ctx.stroke();}
+ DS_ROOMS.forEach(p=>{const q=aptPoints(p).map(pt=>{const w=aptTransform(p,pt);return dsScreen(w.x,w.z);});
+  ctx.beginPath();q.forEach((pt,k)=>k?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();
+  ctx.strokeStyle='#7b8b94';ctx.lineWidth=1.5;ctx.stroke();
+  const ob=aptOuterBox(p),o1=dsScreen(ob.minX,ob.minZ),o2=dsScreen(ob.maxX,ob.maxZ);
+  ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(120,145,158,.3)';ctx.strokeRect(o1.x,o1.y,o2.x-o1.x,o2.y-o1.y);ctx.setLineDash([]);
+  const bx=aptBox(p),cp=dsScreen((bx.minX+bx.maxX)/2,(bx.minZ+bx.maxZ)/2);
+  ctx.fillStyle='#9fb0ba';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(p.name||'',cp.x,cp.y);});
+ DS.items.forEach(it=>{const sel=it.id===DS_SEL,r=(it.rot||0)*Math.PI/180,c2=Math.cos(r),s2=Math.sin(r);
+  const corners=[[-it.w/2,-it.d/2],[it.w/2,-it.d/2],[it.w/2,it.d/2],[-it.w/2,it.d/2]].map(([x,z])=>dsScreen(it.x+x*c2-z*s2,it.z+x*s2+z*c2));
+  ctx.beginPath();corners.forEach((pt,k)=>k?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();
+  ctx.fillStyle=sel?'rgba(227,180,95,.35)':'rgba(227,180,95,.16)';
+  ctx.strokeStyle=sel?'#f4d79f':'#c89544';ctx.lineWidth=sel?2.5:1.4;ctx.fill();ctx.stroke();
+  const cp=dsScreen(it.x,it.z);ctx.fillStyle='#f2e6cf';ctx.font='10.5px system-ui';ctx.textAlign='center';
+  ctx.fillText(it.n,cp.x,cp.y-1);ctx.fillText(Math.round(it.w)+'×'+Math.round(it.d),cp.x,cp.y+12);});
+}
+async function renderDesigner(){
+ DS_ROOMS=await aptPrepare();
+ main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Колёсико — масштаб, пустое место — сдвиг. Размеры модуля можно менять справа.</p></div>
+  <div class="row"><select id="dsLib">${DS_LIB.map((m,i)=>`<option value="${i}">${m.n} — ${m.w}×${m.d}</option>`).join('')}</select>
+  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">Повернуть</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
+  <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
+   <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
+    <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
+    <label class="f"><span>Глубина, мм</span><input type="number" data-ds="d" inputmode="numeric"></label>
+    <label class="f"><span>Высота, мм</span><input type="number" data-ds="h" inputmode="numeric"></label></div>
+    <p class="hint">Модули хранятся в этом браузере.</p></aside></div></section>`;
+ const c=main().querySelector('#dsCanvas'),pos=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+ c.onmousedown=e=>{c.focus();const pt=pos(e),w=dsWorld(pt.x,pt.y),hit=[...DS.items].reverse().find(it=>dsHit(it,w.x,w.z));
+  if(hit){DS_SEL=hit.id;DS_DRAG={it:hit,sx:w.x,sz:w.z,ox:hit.x,oz:hit.z};}
+  else{DS_PAN={x:pt.x,y:pt.y,ox:DS_VIEW.ox,oy:DS_VIEW.oy};c.style.cursor='grabbing';}
+  dsShowInfo();dsDraw();};
+ c.onmousemove=e=>{const pt=pos(e);
+  if(DS_DRAG){const w=dsWorld(pt.x,pt.y),it=DS_DRAG.it;it.x=Math.round((DS_DRAG.ox+w.x-DS_DRAG.sx)/10)*10;it.z=Math.round((DS_DRAG.oz+w.z-DS_DRAG.sz)/10)*10;dsShowInfo();dsDraw();}
+  else if(DS_PAN){DS_VIEW.ox=DS_PAN.ox+(pt.x-DS_PAN.x);DS_VIEW.oy=DS_PAN.oy+(pt.y-DS_PAN.y);dsDraw();}};
+ c.onmouseup=()=>{c.style.cursor='';if(DS_DRAG){DS_DRAG=null;dsSave();}DS_PAN=null;};
+ c.onmouseleave=()=>{if(DS_DRAG){DS_DRAG=null;dsSave();}DS_PAN=null;c.style.cursor='';};
+ c.onwheel=e=>{e.preventDefault();const pt=pos(e),wx=(pt.x-DS_VIEW.ox)/DS_VIEW.scale,wz=(pt.y-DS_VIEW.oy)/DS_VIEW.scale;
+  DS_VIEW.scale=clamp(DS_VIEW.scale*Math.exp(-e.deltaY*.0015),.004,2);DS_VIEW.ox=pt.x-wx*DS_VIEW.scale;DS_VIEW.oy=pt.y-wz*DS_VIEW.scale;dsDraw();};
+ main().querySelectorAll('[data-ds]').forEach(inp=>inp.oninput=()=>{const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;
+  const v=Math.max(50,num(inp.value)||50);if(inp.dataset.ds==='w')it.w=v;else if(inp.dataset.ds==='d')it.d=v;else it.h=v;
+  dsShowInfo();dsDraw();dsSave();});
+ dsShowInfo();requestAnimationFrame(dsDraw);
+ setTimeout(function(){DS_FIT=true;dsDraw();},60);
+ if(window.__dsRO)try{window.__dsRO.disconnect();}catch(e){}
+ try{window.__dsRO=new ResizeObserver(function(){DS_FIT=true;dsDraw();});window.__dsRO.observe(c);}catch(e){}
+}
+function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value||0];
+ const it={id:uid(),n:m.n,w:m.w,d:m.d,h:m.h,x:0,z:0,rot:0};
+ const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600};
+ const w=dsWorld(r.width/2,r.height/2),k=DS.items.length%6;it.x=Math.round((w.x+k*250)/10)*10;it.z=Math.round((w.z+k*250)/10)*10;
+ DS.items.push(it);DS_SEL=it.id;dsSave();dsShowInfo();dsDraw();}
+function dsRotate(){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;it.rot=((it.rot||0)+90)%360;dsSave();dsShowInfo();dsDraw();}
+function dsDelete(){const i=DS.items.findIndex(x=>x.id===DS_SEL);if(i<0)return;DS.items.splice(i,1);DS_SEL=null;dsSave();dsShowInfo();dsDraw();}
+dsLoad();
 function renderReport(){main().innerHTML=`<div class="noprint card"><div class="row"><button class="pri" data-act="print">🖨 Печать / сохранить PDF</button><button data-act="export">⬇ Файл замера (.json)</button><button data-act="bazis">🧱 В Базис</button></div><p class="hint" style="margin:8px 0 0">Файл .json можно отправить коллеге и открыть в этом приложении кнопкой «Открыть файл замера». В PDF — выберите «Сохранить как PDF» в окне печати.<br>«В Базис» — файл без фото для Базис-Мебельщика: перешлите его себе на компьютер и откройте скриптом «Замер в Базис» (скачать — локальный скрипт). Скрипт построит стены, окна и двери проёмами, розетки, трубы, вытяжку, короба — на своих местах.</p></div><div class="report">${reportHTML()}</div>`;}
 
 /* ---------- 3D ---------- */
@@ -954,6 +1040,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'save':if(P){await flush();updateStatusbar();}break;
  case 'apt-rotate':await aptRotate();break;
  case 'apt-fit':APT_FIT=true;drawApartment();break;
+ case 'ds-add':dsAdd();break;
+ case 'ds-rot':dsRotate();break;
+ case 'ds-del':dsDelete();break;
+ case 'ds-fit':DS_FIT=true;dsDraw();break;
  case 'apt-separate':aptSeparate();break;
  case 'droom':{if(!P||d.id===P.id)break;const q=APT_LIST.find(x=>x.id===d.id)||(await DB.all()).find(x=>x.id===d.id);if(!q)break;await flush();migrate(q);P=q;cw=0;view='draw';render();break;}
  case 'apt-reset':await aptReset();break;
