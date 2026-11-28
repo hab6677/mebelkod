@@ -1080,6 +1080,19 @@ function start3D(el,list){
    const wlb=makeLabel(`${i+1}: ${w.name} — ${L}`);wlb.position.set(L*s/2,.08,.25);g.add(wlb);labels.push(wlb);
    walls.push({key,p,wi:i,g,L,H,mat,items,wl,wlb,C,N,wlbOn:rooms.length===1});});});
  const rl=R.map(o=>{if(rooms.length<2)return null;const sp=makeLabel(o.p.name||('Комната '+(o.ri+1)));sp.position.set(o.cx*s,.12,.02);sp.scale.multiplyScalar(3.2);o.g.add(sp);labels.push(sp);return sp;}).filter(Boolean);
+ // мебель из «Дизайнера»
+ try{
+  const fitems=(typeof DS!=='undefined'&&DS&&Array.isArray(DS.items))?DS.items:[];
+  if(fitems.length){
+   fitems.forEach(it=>{const g=new TH.Group();g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;scene.add(g);
+    const mat=new TH.MeshStandardMaterial({color:it.wall?0xd9e6e0:0xc39a63,roughness:.72,metalness:.05});
+    const cells=(it.w2?[[0,0,it.w,it.d],[0,0,it.d,it.w2]]:[[0,0,it.w,it.d]]);
+    cells.forEach(cell=>{const hh=Math.max(50,it.h||600)*s,m=new TH.Mesh(new TH.BoxGeometry(cell[2]*s,hh,cell[3]*s),mat);
+     m.position.set((cell[0]+cell[2]/2)*s,(it.y0||0)*s+hh/2,(cell[1]+cell[3]/2)*s);m.castShadow=true;m.receiveShadow=true;g.add(m);});
+    X0=Math.min(X0,it.x*s);X1=Math.max(X1,it.x*s+(it.w||0)*s);Z0=Math.min(Z0,it.z*s);Z1=Math.max(Z1,it.z*s+(it.d||0)*s);
+   });
+  }
+ }catch(e){}
  const cx=(X0+X1)/2,cz=(Z0+Z1)/2,size=Math.max(X1-X0,Z1-Z0,Hmax*s);
  scene.fog=new TH.Fog(0x070b0e,size*3,size*7);
  if(dlt){dlt.position.set(cx+size*.15,Math.max(size*1.5,Hmax*s*3+2),cz+size*.2);dlt.target.position.set(cx,0,cz);dlt.target.updateMatrixWorld();
