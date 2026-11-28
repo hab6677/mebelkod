@@ -743,7 +743,11 @@ async function aptReset(){for(const p of APT_LIST){p.aptX=0;p.aptZ=0;p.aptRot=0;
 let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRAG=null,DS_PAN=null,DS_FIT=true;
 const DS_LIB=[
  {n:'Кухня прямая',w:2400,d:600,h:850},
+ {n:'Кухня прямая + верхний ярус',w:2400,d:600,h:850,hUp:700,dUp:350},
  {n:'Кухня угловая',w:2400,d:600,h:850,w2:1800},
+ {n:'Кухня угловая + верхний ярус',w:2400,d:600,h:850,w2:1800,hUp:700,dUp:350},
+ {n:'Кухня угловая + верх + антресоль',w:2400,d:600,h:850,w2:1800,hUp:700,dUp:350,hAnt:300},
+ {n:'Антресоль',w:2400,d:350,h:300,hUp:300,dUp:350},
  {n:'Пенал',w:600,d:600,h:2200},
  {n:'Верхние шкафы',w:2400,d:350,h:700},
  {n:'Остров',w:1800,d:900,h:900},
@@ -790,10 +794,12 @@ function dsWorld(x,y){return{x:(x-DS_VIEW.ox)/DS_VIEW.scale,z:(y-DS_VIEW.oy)/DS_
 function dsShowInfo(){const el=document.querySelector('#dsInfo');if(!el)return;const it=DS.items.find(x=>x.id===DS_SEL);
  const w2e=document.querySelector('[data-ds="w2"]'),w2row=document.querySelector('#dsW2Row');
  if(w2row)w2row.style.display=it&&it.w2?'':'none';
+ const upRow=document.querySelector('#dsUpRow'); if(upRow)upRow.style.display=it&&(it.hUp||it.hAnt)?'':'none';
  if(!it){el.textContent=DS.items.length?('Модулей: '+DS.items.length+' · выберите модуль на плане'):'Пока пусто — выберите модуль и нажмите «Добавить».';return;}
- el.textContent=it.n+' · '+Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?' + '+Math.round(it.w2):'')+' × '+Math.round(it.h)+' мм · '+((it.rot||0)%360)+'°';
+ el.textContent=it.n+' · '+Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?' + '+Math.round(it.w2):'')+' × '+Math.round(it.h)+' мм'+(it.hUp?' · верх '+Math.round(it.hUp)+'/'+Math.round(it.dUp||350):'')+(it.hAnt?' · антресоль '+Math.round(it.hAnt):'')+' · '+((it.rot||0)%360)+'°';
  const set=(k,v)=>{const e=document.querySelector('[data-ds="'+k+'"]');if(e&&+e.value!==v)e.value=v;};
  set('w',Math.round(it.w));set('d',Math.round(it.d));set('h',Math.round(it.h));if(w2e)set('w2',Math.round(it.w2||0));
+ set('hUp',Math.round(it.hUp||0));set('dUp',Math.round(it.dUp||0));set('hAnt',Math.round(it.hAnt||0));
 }
 function dsDraw(){
  const c=document.querySelector('#dsCanvas');if(!c)return;const r=c.getBoundingClientRect();if(r.width<20)return;
@@ -815,6 +821,10 @@ function dsDraw(){
   const bx=aptBox(p),cp=dsScreen((bx.minX+bx.maxX)/2,(bx.minZ+bx.maxZ)/2);
   ctx.fillStyle='#9fb0ba';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(p.name||'',cp.x,cp.y);});
  DS.items.forEach(it=>{const sel=it.id===DS_SEL,r2=(it.rot||0)*Math.PI/180,c2=Math.cos(r2),s2=Math.sin(r2);
+  if(it.hUp){dsCells(it).forEach(cell=>{const dU=Math.min(it.dUp||350,cell[3]);const q=[[cell[0],cell[1]],[cell[0]+cell[2],cell[1]],[cell[0]+cell[2],cell[1]+dU],[cell[0],cell[1]+dU]].map(([x,z])=>dsScreen(it.x+x*c2-z*s2,it.z+x*s2+z*c2));
+   ctx.beginPath();q.forEach((pt,k)=>k?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();
+   ctx.setLineDash([4,3]);ctx.strokeStyle=it.hAnt?'#5fd0dd':'#a9b8c1';ctx.lineWidth=1.2;ctx.stroke();ctx.setLineDash([]);
+   if(it.hAnt){ctx.fillStyle='rgba(72,201,216,.10)';ctx.fill();}});}
   dsCells(it).forEach(cell=>{const corners=[[cell[0],cell[1]],[cell[0]+cell[2],cell[1]],[cell[0]+cell[2],cell[1]+cell[3]],[cell[0],cell[1]+cell[3]]]
     .map(([x,z])=>dsScreen(it.x+x*c2-z*s2,it.z+x*s2+z*c2));
    ctx.beginPath();corners.forEach((pt,k)=>k?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();
@@ -822,7 +832,8 @@ function dsDraw(){
    ctx.strokeStyle=sel?'#f4d79f':'#c89544';ctx.lineWidth=sel?2.5:1.4;ctx.fill();ctx.stroke();});
   const bb=dsBBox(it),mx=(bb.minX+bb.maxX)/2,mz=(bb.minZ+bb.maxZ)/2,cp=dsScreen(it.x+mx*c2-mz*s2,it.z+mx*s2+mz*c2);
   ctx.fillStyle='#f2e6cf';ctx.font='10.5px system-ui';ctx.textAlign='center';
-  ctx.fillText(it.n,cp.x,cp.y-1);ctx.fillText(Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?'+'+Math.round(it.w2):''),cp.x,cp.y+12);});
+  ctx.fillText(it.n,cp.x,cp.y-1);ctx.fillText(Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?'+'+Math.round(it.w2):''),cp.x,cp.y+12);
+  if(it.hUp||it.hAnt)ctx.fillText('верх '+(it.hUp?Math.round(it.hUp):'—')+(it.hAnt?' · ант '+Math.round(it.hAnt):''),cp.x,cp.y+24);});
 }
 async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
@@ -834,6 +845,8 @@ async function renderDesigner(){
     <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
     <label class="f"><span>Глубина, мм</span><input type="number" data-ds="d" inputmode="numeric"></label></div>
     <div class="grid2" id="dsW2Row" style="display:none"><label class="f"><span>Вторая сторона, мм</span><input type="number" data-ds="w2" inputmode="numeric"></label></div>
+    <div id="dsUpRow" style="display:none"><div class="grid2"><label class="f"><span>Верхний ярус, высота</span><input type="number" data-ds="hUp" inputmode="numeric"></label><label class="f"><span>Верхний ярус, глубина</span><input type="number" data-ds="dUp" inputmode="numeric"></label></div>
+     <div class="grid2"><label class="f"><span>Антресоль, высота</span><input type="number" data-ds="hAnt" inputmode="numeric"></label></div></div>
     <div class="grid2"><label class="f"><span>Высота, мм</span><input type="number" data-ds="h" inputmode="numeric"></label></div>
     <p class="hint">Модули хранятся в этом браузере.</p></aside></div></section>`;
  const c=main().querySelector('#dsCanvas'),pos=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
@@ -850,7 +863,8 @@ async function renderDesigner(){
   DS_VIEW.scale=clamp(DS_VIEW.scale*Math.exp(-e.deltaY*.0015),.004,2);DS_VIEW.ox=pt.x-wx*DS_VIEW.scale;DS_VIEW.oy=pt.y-wz*DS_VIEW.scale;dsDraw();};
  main().querySelectorAll('[data-ds]').forEach(inp=>inp.oninput=()=>{const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;
   const v=Math.max(20,num(inp.value)||20);
-  if(inp.dataset.ds==='w')it.w=v;else if(inp.dataset.ds==='d')it.d=v;else if(inp.dataset.ds==='w2')it.w2=Math.max(20,v);else it.h=v;
+  const f=inp.dataset.ds;
+  if(f==='w')it.w=v;else if(f==='d')it.d=v;else if(f==='w2')it.w2=v;else if(f==='hUp'){it.hUp=v;if(!it.dUp)it.dUp=350;}else if(f==='dUp')it.dUp=v;else if(f==='hAnt')it.hAnt=v;else it.h=v;
   dsShowInfo();dsDraw();dsSave();});
  dsShowInfo();requestAnimationFrame(dsDraw);
  setTimeout(function(){DS_FIT=true;dsDraw();},60);
@@ -858,7 +872,8 @@ async function renderDesigner(){
  try{window.__dsRO=new ResizeObserver(function(){DS_FIT=true;dsDraw();});window.__dsRO.observe(c);}catch(e){}
 }
 function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value||0];
- const it={id:uid(),n:m.n,w:m.w,d:m.d,h:m.h,x:0,z:0,rot:0};if(m.w2)it.w2=m.w2;
+ const it={id:uid(),n:m.n,w:m.w,d:m.d,h:m.h,x:0,z:0,rot:0};
+ if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;} if(m.hAnt)it.hAnt=m.hAnt;
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
  const bb={minX:0,maxX:m.w,minZ:0,maxZ:m.w2?Math.max(m.d,m.w2):m.d};
