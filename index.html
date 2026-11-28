@@ -1075,8 +1075,9 @@ function renderReport(){main().innerHTML=`<div class="noprint card"><div class="
 /* ---------- 3D ---------- */
 let R3=null;
 function loadThree(){if(window.THREE)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+let BM_ON=false;
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико или два пальца. Клик по стене или предмету показывает размеры.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико или два пальца. Клик по стене или предмету показывает размеры.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
@@ -1097,7 +1098,8 @@ function start3D(el,list){
  const scene=new TH.Scene();scene.background=new TH.Color(0x0a1013);const cam=new TH.PerspectiveCamera(55,el.clientWidth/el.clientHeight,.01,200);
  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.95));const dlt=new TH.DirectionalLight(0xfff3e2,1.05);dlt.position.set(3,18,4);dlt.castShadow=true;dlt.shadow.mapSize.set(1024,1024);dlt.shadow.bias=-.0008;dlt.shadow.camera.near=1;dlt.shadow.camera.far=40;dlt.shadow.camera.left=-20;dlt.shadow.camera.right=20;dlt.shadow.camera.top=20;dlt.shadow.camera.bottom=-20;scene.add(dlt);scene.add(dlt.target);const fill=new TH.DirectionalLight(0xdfe9f2,.75);fill.position.set(-8,6,-7);scene.add(fill);scene.add(new TH.AmbientLight(0xffffff,.25));
  const labels=[],walls=[],pick=[];let selG=null;let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9,Hmax=0;
- const R=rooms.map((r,ri)=>{const p=r.p,{pts}=plan(p),n=p.walls.length,open=isOpen(p),cp=open?pts:pts.slice(0,n),th=(num(p.thick)||150)*s;
+ const bmOn=BM_ON, bmModel=(typeof dsBazisLoad==='function')?dsBazisLoad():null;
+ const R=(bmOn&&bmModel&&Array.isArray(bmModel.objects)&&bmModel.objects.length)?[]:rooms.map((r,ri)=>{const p=r.p,{pts}=plan(p),n=p.walls.length,open=isOpen(p),cp=open?pts:pts.slice(0,n),th=(num(p.thick)||150)*s;
   let cx=0,cz=0;cp.forEach(q=>{cx+=q[0];cz+=q[1];});cx/=cp.length;cz/=cp.length;
   const rot=(r.rot||0)*Math.PI/180,c=Math.cos(rot),sn=Math.sin(rot),ox=r.x||0,oz=r.z||0;
   const gx=ox+cx-(cx*c-cz*sn),gz=oz+cz-(cx*sn+cz*c);
@@ -1172,9 +1174,17 @@ function start3D(el,list){
    const wlb=makeLabel(`${i+1}: ${w.name} — ${L}`);wlb.position.set(L*s/2,.08,.25);g.add(wlb);labels.push(wlb);
    walls.push({key,p,wi:i,g,L,H,mat,items,wl,wlb,C,N,wlbOn:rooms.length===1});});});
  const rl=R.map(o=>{if(rooms.length<2)return null;const sp=makeLabel(o.p.name||('Комната '+(o.ri+1)));sp.position.set(o.cx*s,.12,.02);sp.scale.multiplyScalar(3.2);o.g.add(sp);labels.push(sp);return sp;}).filter(Boolean);
+ if(bmOn&&bmModel&&Array.isArray(bmModel.objects)&&bmModel.objects.length){
+  const bmat=new TH.MeshStandardMaterial({color:0xc9a36b,roughness:.72,metalness:.05});
+  bmModel.objects.forEach(o=>{const mn=o.min,mx=o.max;if(!mn||!mx)return;
+   const sx=(mx[0]-mn[0])*s,sy=(mx[1]-mn[1])*s,sz=(mx[2]-mn[2])*s;if(sx<=0||sy<=0||sz<=0)return;
+   const m=new TH.Mesh(new TH.BoxGeometry(Math.max(sx,.002),Math.max(sy,.002),Math.max(sz,.002)),bmat);
+   m.position.set((mn[0]+mx[0])/2*s,(mn[1]+mx[1])/2*s,(mn[2]+mx[2])/2*s);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+   X0=Math.min(X0,mn[0]*s);X1=Math.max(X1,mx[0]*s);Z0=Math.min(Z0,mn[2]*s);Z1=Math.max(Z1,mx[2]*s);Hmax=Math.max(Hmax,mx[1]);});
+ }
  // мебель из «Дизайнера»
  try{
-  const fitems=(typeof DS!=='undefined'&&DS&&Array.isArray(DS.items))?DS.items:[];
+  const fitems=(!bmOn&&typeof DS!=='undefined'&&DS&&Array.isArray(DS.items))?DS.items:[];
   if(fitems.length){
    fitems.forEach(it=>{const g=new TH.Group();g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;scene.add(g);
     const mat=new TH.MeshStandardMaterial({color:it.wall?0xd9e6e0:0xc39a63,roughness:.72,metalness:.05});
@@ -1358,6 +1368,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  }});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='lbl'&&R3){R3.labels.forEach(l=>l.visible=el.checked);return;}
+ if(el.id==='bm'){BM_ON=el.checked;if(view==='d3')render3D();return;}
  if(el.dataset.n!==undefined&&newP){newP[el.dataset.n]=el.value;return;}
  if(el.dataset.k&&P){setPath(P,el.dataset.k,el.type==='number'?num(el.value):el.type==='checkbox'?el.checked:el.value);save();
   const m=el.dataset.k.match(/^walls\.(\d+)\.(len3|h3)\./);if(m){const w=P.walls[+m[1]];w.length=minF(w.len3);w.height=minF(w.h3);const r=$('#wres');if(r)r.innerHTML=wallRes(w);}
