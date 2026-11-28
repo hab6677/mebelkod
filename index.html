@@ -742,55 +742,59 @@ async function aptReset(){for(const p of APT_LIST){p.aptX=0;p.aptZ=0;p.aptRot=0;
 /* ---------- Дизайнер: мебель на плане ---------- */
 let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRAG=null,DS_PAN=null,DS_FIT=true;
 const DS_LIB=[
- {n:'Модуль нижний',w:600,d:600,h:720},
- {n:'Модуль под мойку',w:600,d:600,h:720},
- {n:'Модуль под плиту',w:600,d:600,h:720},
- {n:'Модуль под духовку',w:600,d:600,h:720},
- {n:'Модуль с ящиками',w:600,d:600,h:720,drawers:3},
- {n:'Модуль угловой',w:900,d:900,h:720},
- {n:'Столешница',w:3000,d:600,h:40,y0:720},
- {n:'Цоколь',w:3000,d:80,h:100},
- {n:'Антресоль',w:1000,d:600,h:400,y0:2000},
- {n:'Пенал',w:600,d:600,h:2200},
- {n:'Пенал с духовкой',w:600,d:600,h:2200},
- {n:'Пенал со встроенным холодильником',w:600,d:650,h:2200},
- {n:'Пенал с СВЧ',w:600,d:600,h:2200},
- {n:'Пенал под технику',w:600,d:600,h:2200},
- {n:'Верхний ярус',w:600,d:350,h:700,y0:1450,wall:1},
- {n:'Верхний ярус угловой',w:900,d:350,h:700,w2:900,y0:1450,wall:1},
- {n:'Остров',w:1800,d:900,h:900},
- {n:'Барная стойка',w:1200,d:450,h:1050},
- {n:'Шкаф',w:1000,d:600,h:2200},
- {n:'Шкаф-купе',w:1600,d:650,h:2400},
- {n:'Шкаф угловой',w:900,d:900,h:2400},
- {n:'Тумба',w:800,d:450,h:850},
- {n:'Комод',w:1000,d:500,h:900},
- {n:'Стеллаж',w:800,d:400,h:1800},
- {n:'ТВ-тумба',w:1600,d:450,h:500},
- {n:'Кровать',w:1600,d:2000,h:500},
- {n:'Диван',w:2000,d:900,h:850},
- {n:'Диван угловой',w:2600,d:900,h:850,w2:1600},
- {n:'Кресло',w:900,d:900,h:850},
- {n:'Пуф',w:500,d:500,h:450},
- {n:'Стол обеденный',w:1400,d:800,h:750},
- {n:'Стол журнальный',w:900,d:600,h:450},
- {n:'Стул',w:450,d:450,h:900},
- {n:'Холодильник',w:600,d:650,h:1800},
- {n:'Плита',w:600,d:600,h:850},
- {n:'Духовка отдельная',w:600,d:600,h:600},
- {n:'Посудомоечная машина',w:600,d:600,h:850},
- {n:'Микроволновка',w:500,d:400,h:300},
- {n:'Мойка',w:600,d:600,h:850},
- {n:'Стиральная машина',w:600,d:600,h:850},
- {n:'Сушильная машина',w:600,d:600,h:850},
- {n:'Унитаз',w:400,d:650,h:400},
- {n:'Ванна',w:1700,d:750,h:550},
- {n:'Душевая',w:900,d:900,h:2100},
- {n:'Раковина',w:600,d:450,h:850},
- {n:'Шкаф прихожий',w:1200,d:450,h:2200},
- {n:'Вешалка',w:800,d:300,h:1800,y0:100},
- {n:'Зеркало',w:600,d:40,h:1600,y0:900},
- {n:'Радиатор',w:800,d:100,h:500,y0:100}
+ {n:'Модуль нижний',w:600,d:600,h:720,cat:'Кухня — низ'},
+ {n:'Модуль под мойку',w:600,d:600,h:720,cat:'Кухня — низ'},
+ {n:'Модуль под плиту',w:600,d:600,h:720,cat:'Кухня — низ'},
+ {n:'Модуль под духовку',w:600,d:600,h:720,cat:'Кухня — низ'},
+ {n:'Модуль с ящиками',w:600,d:600,h:720,cat:'Кухня — низ',drawers:3},
+ {n:'Модуль угловой',w:900,d:900,h:720,cat:'Кухня — низ'},
+ {n:'Верхний ярус',w:600,d:350,h:700,cat:'Кухня — верх',y0:1450,wall:1},
+ {n:'Верхний ярус угловой',w:900,d:350,h:700,cat:'Кухня — верх',w2:900,y0:1450,wall:1},
+ {n:'Верхний шкаф с сушкой',w:800,d:350,h:700,cat:'Кухня — верх',y0:1450,wall:1},
+ {n:'Верхний шкаф с вытяжкой',w:600,d:350,h:700,cat:'Кухня — верх',y0:1450,wall:1},
+ {n:'Антресоль',w:1000,d:600,h:400,cat:'Кухня — верх',y0:2000},
+ {n:'Столешница',w:3000,d:600,h:40,cat:'Кухня — прочее',y0:720},
+ {n:'Цоколь',w:3000,d:80,h:100,cat:'Кухня — прочее'},
+ {n:'Фартук',w:2400,d:20,h:600,cat:'Кухня — прочее',y0:900,wall:1},
+ {n:'Пенал',w:600,d:600,h:2200,cat:'Кухня — пеналы'},
+ {n:'Пенал с духовкой',w:600,d:600,h:2200,cat:'Кухня — пеналы'},
+ {n:'Пенал со встроенным холодильником',w:600,d:650,h:2200,cat:'Кухня — пеналы'},
+ {n:'Пенал с СВЧ',w:600,d:600,h:2200,cat:'Кухня — пеналы'},
+ {n:'Пенал под технику',w:600,d:600,h:2200,cat:'Кухня — пеналы'},
+ {n:'Холодильник',w:600,d:650,h:1800,cat:'Техника'},
+ {n:'Плита',w:600,d:600,h:850,cat:'Техника'},
+ {n:'Духовка отдельная',w:600,d:600,h:600,cat:'Техника'},
+ {n:'Мойка',w:600,d:600,h:850,cat:'Техника'},
+ {n:'Посудомоечная машина',w:600,d:600,h:850,cat:'Техника'},
+ {n:'Микроволновка',w:500,d:400,h:300,cat:'Техника'},
+ {n:'Вытяжка',w:600,d:500,h:150,cat:'Техника',y0:1650,wall:1},
+ {n:'Остров',w:1800,d:900,h:900,cat:'Кухня — прочее'},
+ {n:'Барная стойка',w:1200,d:450,h:1050,cat:'Кухня — прочее'},
+ {n:'Шкаф',w:1000,d:600,h:2200,cat:'Хранение'},
+ {n:'Шкаф-купе',w:1600,d:650,h:2400,cat:'Хранение'},
+ {n:'Шкаф угловой',w:900,d:900,h:2400,cat:'Хранение'},
+ {n:'Тумба',w:800,d:450,h:850,cat:'Хранение'},
+ {n:'Комод',w:1000,d:500,h:900,cat:'Хранение'},
+ {n:'Стеллаж',w:800,d:400,h:1800,cat:'Хранение'},
+ {n:'ТВ-тумба',w:1600,d:450,h:500,cat:'Хранение'},
+ {n:'Кровать',w:1600,d:2000,h:500,cat:'Спальня'},
+ {n:'Диван',w:2000,d:900,h:850,cat:'Мягкая мебель'},
+ {n:'Диван угловой',w:2600,d:900,h:850,cat:'Мягкая мебель',w2:1600},
+ {n:'Кресло',w:900,d:900,h:850,cat:'Мягкая мебель'},
+ {n:'Пуф',w:500,d:500,h:450,cat:'Мягкая мебель'},
+ {n:'Стол обеденный',w:1400,d:800,h:750,cat:'Столы'},
+ {n:'Стол журнальный',w:900,d:600,h:450,cat:'Столы'},
+ {n:'Стул',w:450,d:450,h:900,cat:'Столы'},
+ {n:'Ванна',w:1700,d:750,h:550,cat:'Санузел'},
+ {n:'Душевая',w:900,d:900,h:2100,cat:'Санузел'},
+ {n:'Унитаз',w:400,d:650,h:400,cat:'Санузел'},
+ {n:'Раковина',w:600,d:450,h:850,cat:'Санузел'},
+ {n:'Стиральная машина',w:600,d:600,h:850,cat:'Санузел'},
+ {n:'Сушильная машина',w:600,d:600,h:850,cat:'Санузел'},
+ {n:'Радиатор',w:800,d:100,h:500,cat:'Санузел',y0:100,wall:1},
+ {n:'Шкаф прихожий',w:1200,d:450,h:2200,cat:'Прихожая'},
+ {n:'Вешалка',w:800,d:300,h:1800,cat:'Прихожая',y0:100,wall:1},
+ {n:'Зеркало',w:600,d:40,h:1600,cat:'Прихожая',y0:900,wall:1}
 ];
 function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}}
 function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}}
@@ -807,23 +811,28 @@ function dsParts(it){
  const T=16,back=3,gap=2,out=[];
  const nm=(it.n||'').toLowerCase();
  const isCase=/шкаф|кухня|модуль|тумба|комод|стеллаж|пенал|остров|стойка|ярус|антресоль|прихож/.test(nm)&&!/холодильник|духов|свч|микровол|плита|мойка|стиральн|посудомоеч/.test(nm);
- const isBed=/кровать/.test(nm),isTable=/стол/.test(nm),isSofa=/диван|кресло|пуф/.test(nm),isTop=/столешниц/.test(nm),isBase=/цоколь/.test(nm);
- const caseParts=(w,d,h,suf)=>{
+ const isApron=/фартук/.test(nm),isBed=/кровать/.test(nm),isTable=/стол/.test(nm),isSofa=/диван|кресло|пуф/.test(nm),isTop=/столешниц/.test(nm),isBase=/цоколь/.test(nm);
+ const caseParts=(w,d,h,suf,door)=>{
   const P=[],tr=Math.max(1,Math.floor((h-2*T-80)/350));
   P.push({n:'Боковина'+(suf||''),w:h,h:d,q:2,m:'ЛДСП 16',e:'передняя'});
   P.push({n:'Дно'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП 16',e:'передняя'});
   P.push({n:'Верх'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП 16',e:'передняя'});
   P.push({n:'Полка'+(suf||''),w:Math.max(50,w-2*T),h:Math.max(50,d-20),q:tr,m:'ЛДСП 16',e:'передняя'});
   P.push({n:'Задняя стенка'+(suf||''),w:w,h:h,q:1,m:'ХДФ 3',e:'—'});
-  P.push({n:'Фасад'+(suf||''),w:Math.max(50,w-4),h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
+  const dr=door===undefined?'две':door;
+  if(dr&&dr!=='нет'){
+   if(dr==='две'){const half=Math.max(50,(w-4)/2-2);P.push({n:'Фасад левый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});P.push({n:'Фасад правый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});}
+   else P.push({n:'Фасад ('+dr+')'+(suf||''),w:Math.max(50,w-4),h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
+  }
   return P;
  };
- if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 38',e:'4 стороны'});}
+ if(isApron){out.push({n:'Фартук',w:it.w,h:it.h,q:1,m:'Материал фартука',e:'4 стороны'});}
+ else if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 38',e:'4 стороны'});}
  else if(isBase){out.push({n:'Цоколь',w:it.w,h:it.h,q:1,m:'ЛДСП 16',e:'верх'});}
  else if(isCase){
   const dm=(it.drawers?[null,it.drawers]:nm.match(/ящиками\s*(\d)/));
-  if(it.w2){const w1=it.w,w2=Math.max(200,it.w2-it.d);out.push(...caseParts(w1,it.d,it.h,''));out.push(...caseParts(w2,it.d,it.h,' (2-я сторона)'));}
-  else out.push(...caseParts(it.w,it.d,it.h,''));
+  if(it.w2){const w1=it.w,w2=Math.max(200,it.w2-it.d);out.push(...caseParts(w1,it.d,it.h,''));out.push(...caseParts(w2,it.d,it.h,' (2-я сторона)',it.door));}
+  else out.push(...caseParts(it.w,it.d,it.h,'',it.door));
   if(dm&&!it.w2){const N=Math.min(6,+dm[1]),fh=(it.h-2*T)/N;
    for(let i=0;i<out.length;i++)if(/^Фасад/.test(out[i].n)){out.splice(i,1);break;}
    for(let i=0;i<N;i++)out.push({n:'Фасад ящика '+(i+1),w:it.w-4,h:Math.round(fh-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
@@ -884,7 +893,7 @@ function dsShowInfo(){const el=document.querySelector('#dsInfo');if(!el)return;c
  const set=(k,v)=>{const e=document.querySelector('[data-ds="'+k+'"]');if(e&&String(e.value)!==String(v))e.value=v;};
  set('w',Math.round(it.w));set('d',Math.round(it.d));set('h',Math.round(it.h));if(w2e)set('w2',Math.round(it.w2||0));
  set('hUp',Math.round(it.hUp||0));set('dUp',Math.round(it.dUp||0));set('wUp',Math.round(it.wUp||it.w));set('yUp',Math.round(it.yUp||1450));set('hAnt',Math.round(it.hAnt||0));set('hFas',Math.round(it.hFas||600));
- set('y0',Math.round(it.y0||0));set('rot',Math.round(it.rot||0));
+ set('y0',Math.round(it.y0||0));set('rot',Math.round(it.rot||0));const dsel=document.querySelector('[data-ds="door"]');if(dsel)dsel.value=it.door||'нет';
  const pb=document.querySelector('#dsParts');if(pb)pb.innerHTML=dsPartsHTML(it);
 }
 function dsDraw(){
@@ -938,7 +947,7 @@ function dsDraw(){
 async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
  main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Края прилипают к стенам и модулям; стрелки — 1 мм (Shift — 10); колёсико — масштаб, пустое место — сдвиг.</p></div>
-  <div class="row"><select id="dsLib">${DS_LIB.map((m,i)=>`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`).join('')}</select>
+  <div class="row"><select id="dsLib">${[...new Set(DS_LIB.map(m=>m.cat))].map(c=>`<optgroup label="${esc(c)}">${DS_LIB.map((m,i)=>m.cat===c?`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`:'').join('')}</optgroup>`).join('')}</select>
   <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-catalog">Каталог Браво</button><button class="sm" data-act="ds-bazis">Из Базиса</button><button class="sm" data-act="ds-bazis-open">Модель из Базиса</button><input type="file" id="dsBazisFile" accept=".json,application/json" style="display:none"><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
   <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
    <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
@@ -953,7 +962,8 @@ async function renderDesigner(){
     <div class="grid2"><label class="f"><span>Высота, мм</span><input type="number" data-ds="h" inputmode="numeric"></label>
      <label class="f"><span>Отступ от пола, мм</span><input type="number" data-ds="y0" inputmode="numeric"></label></div>
     <div class="grid2"><label class="f"><span>Угол поворота, °</span><input type="number" data-ds="rot" inputmode="numeric"></label>
-     <label class="f" id="dsDrRow" style="display:none"><span>Ящиков, шт</span><input type="number" data-ds="drawers" inputmode="numeric"></label></div>
+     <label class="f"><span>Дверцы</span><select data-ds="door"><option value="нет">нет</option><option value="левая">левая</option><option value="правая">правая</option><option value="вверх">вверх</option><option value="две">две</option></select></label></div>
+    <div class="grid2"><label class="f" id="dsDrRow" style="display:none"><span>Ящиков, шт</span><input type="number" data-ds="drawers" inputmode="numeric"></label></div>
     <div id="dsOffRow" style="display:none"><h3 style="margin:10px 0 6px">Отступы от стен, мм</h3>
      <div class="grid2"><label class="f"><span>Слева</span><input type="number" data-ds="offL" inputmode="numeric"></label>
      <label class="f"><span>Справа</span><input type="number" data-ds="offR" inputmode="numeric"></label></div>
@@ -984,6 +994,7 @@ async function renderDesigner(){
   const v=Math.max(0,num(inp.value)||0);
   const f=inp.dataset.ds;
   if(f==='fas'){it.fas=inp.value;dsSave();dsShowInfo();dsDraw();return;}
+  if(f==='door'){it.door=inp.value;dsSave();dsShowInfo();dsDraw();return;}
   if(f==='rot'){
    const b0=dsWorldBox(it),ccx=(b0.minX+b0.maxX)/2,ccz=(b0.minZ+b0.maxZ)/2;
    it.rot=((Math.round((parseFloat(inp.value)||0)+360))%360);
@@ -1072,9 +1083,10 @@ function dsSpecCsv(){
 }
 function dsAdd(){const sel=document.querySelector('#dsLib');dsAddModule(DS_LIB[+sel.value||0]);}
 function dsAddModule(m){if(!m)return;
- const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(50,m.d||600),h:m.h||720,x:0,z:0,rot:0};
+ const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(20,m.d||600),h:m.h||720,x:0,z:0,rot:0};
  it.y0=m.y0||0; if(m.wall)it.wall=1;
  if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt; if(m.drawers)it.drawers=m.drawers;
+ if(/Модуль|Шкаф|Тумба|Комод|Пенал|Ярус|Антресоль|Стеллаж|Остров|Стойка|Прихож/.test(m.n))it.door='две';
  if(/^(Модуль|Верхний ярус)/.test(m.n)){it.fas='плитка';it.hFas=600;}
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
