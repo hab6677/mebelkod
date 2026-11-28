@@ -914,7 +914,7 @@ async function exportBazis(){await flush();
   walls:p.walls.map((w,i)=>({
    id:i+1,name:w.name,length:wallL(w),height:wallH(p,w),angle:w.angle,
    measurements:{length:w.len3,height:w.h3},
-   items:w.items.filter(placed).map(it=>({type:it.type,name:T[it.type].n,side:it.side,x:it.x,y:it.y,width:it.w,height:it.h,depth:it.d,count:it.count||1,ex:it.ex||{},sizes3:it.w3?{width:it.w3,height:it.h3}:null,note:it.note||''}))
+   items:w.items.filter(placed).map(it=>({type:it.type,name:T[it.type].n,side:it.side,fromRight:!!it.fromRight,x:it.x,y:it.y,w:it.w,h:it.h,d:it.d,width:it.w,height:it.h,depth:it.d,count:it.count||1,ex:it.ex||{},sizes3:it.w3?{width:it.w3,height:it.h3}:null,note:it.note||''}))
   })),
   notes:p.note||''
  });
@@ -927,7 +927,8 @@ async function exportBazis(){await flush();
   generatedAt:new Date().toISOString(),
   source:'МЕБЕЛЬНЫЙ КОД — замер помещения',
   units:'mm',
-  object:{name:P.name,address:P.address,type:P.type,typeName:RT[P.type],height:P.height,roomName:P.roomName},
+  name:P.name,address:P.address,date:P.date||'',type:P.type,typeName:RT[P.type],height:P.height,thick:P.thick,roomName:P.roomName,
+  object:{name:P.name,address:P.address,type:P.type,typeName:RT[P.type],height:P.height,roomName:P.roomName,thickness:P.thick},
   walls:roomOf(P).walls,
   notes:P.note||'',
   apartment:{rooms,positions:rooms.map(r=>({roomId:r.id,name:r.object.name,x:r.placement.x,z:r.placement.z,rot:r.placement.rot}))}
