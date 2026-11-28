@@ -125,6 +125,17 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3obj .d3t{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .d3obj .d3b{display:flex;gap:4px;flex-wrap:wrap}
 .d3body{display:flex;gap:8px;align-items:stretch}
+.d3tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.d3tabs button{font:600 10.5px/1.15 system-ui;padding:6px 4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.d3tabs button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark)}
+.d3pane{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.d3pane .d3list{overflow:visible;flex:none}
+.d3cards{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.d3card{display:flex;align-items:center;gap:6px;justify-content:flex-start;text-align:left;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px;font-size:11.5px;cursor:pointer}
+.d3card:hover{border-color:var(--accent)}
+.d3card.on{border-color:var(--accent);background:var(--accent-soft)}
+.d3card i{width:16px;height:16px;border-radius:4px;flex:0 0 16px;border:1px solid rgba(0,0,0,.35)}
+.d3card b{margin-left:auto;color:var(--accent);font:700 11px ui-monospace,Consolas,monospace}
 .d3body .d3{flex:1;min-width:0}
 .d3side{width:240px;flex:0 0 240px;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:68vh}
 .d3sidehead{font:700 11.5px/1.2 system-ui;color:var(--ink);letter-spacing:.5px;text-transform:uppercase}
@@ -813,6 +824,17 @@ const DS_LIB=[
  {n:'Вешалка',w:800,d:300,h:1800,cat:'Прихожая',y0:100,wall:1},
  {n:'Зеркало',w:600,d:40,h:1600,cat:'Прихожая',y0:900,wall:1}
 ];
+const DS_FITTINGS=[
+ {n:'Петля 110° с доводчиком',q:2},{n:'Петля 165°',q:2},
+ {n:'Направляющие 450 полного выдвижения',q:1},{n:'Направляющие 500 с доводчиком',q:1},
+ {n:'Газлифт 250',q:2},{n:'Подъёмник складной',q:1},
+ {n:'Ручка-скоба 128',q:1},{n:'Ручка-рейлинг 192',q:1},{n:'Ручка-кнопка',q:1}
+];
+const DS_FAC=[{n:'Дуб',c:'#c9a36b'},{n:'Белый',c:'#ece8df'},{n:'Крем',c:'#d9c9a8'},{n:'Графит',c:'#5b6166'},{n:'Олива',c:'#8a9464'},{n:'Синий',c:'#6f8796'},{n:'Орех',c:'#8a6a4a'},{n:'Антрацит',c:'#33383c'}];
+const DS_BODY=[{n:'Светлый',c:'#efe8da'},{n:'Белый',c:'#f6f4ef'},{n:'Графит',c:'#5b6166'}];
+const DS_SINK=[{n:'Мойка накладная',w:600,d:500,h:30,y0:850},{n:'Мойка врезная',w:600,d:450,h:20,y0:850},{n:'Смеситель',w:60,d:60,h:300,y0:880}];
+const DS_DEC=[{n:'Карниз',w:2400,d:100,h:60,y0:2150},{n:'Багет',w:2400,d:60,h:40,y0:2100},{n:'Добор',w:2400,d:100,h:720},{n:'Плинтус',w:2400,d:20,h:80}];
+let D3_TAB='mod',D3_Q='',D3_CAT='';
 function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}}
 function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}dsHistSoon();}
 let DS_H=[],DS_HI=-1,DS_HT=0;
@@ -1066,6 +1088,7 @@ function dsSpecRows(){
  const rows=[];
  DS.items.forEach(it=>{const P=dsParts(it);
   P.forEach(p=>rows.push({m:it.n,n:p.n,w:Math.round(p.w),h:Math.round(p.h),q:p.q,mat:p.m,e:p.e}));
+  (it.fit||[]).forEach(f=>rows.push({m:it.n,n:'Фурнитура: '+f.n,w:0,h:0,q:f.q,mat:'Фурнитура',e:''}));
  });
  return rows;
 }
@@ -1074,7 +1097,7 @@ function dsSpec(){
  if(!rows.length){openModal('<h2>Спецификация</h2><p class="hint">Добавьте мебель в «Дизайнер» — детали появятся здесь.</p><div class="mbtns"><button data-act="close">Закрыть</button></div>');return;}
  let area={},cnt=0;
  rows.forEach(r=>{area[r.mat]=(area[r.mat]||0)+(r.w*r.h*r.q)/1e6;cnt+=r.q;});
- const body=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.m}</td><td>${r.n}</td><td>${r.w}×${r.h}</td><td>${r.q}</td><td>${r.mat}</td><td>${r.e}</td></tr>`).join('');
+ const body=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.m}</td><td>${r.n}</td><td>${r.w?r.w+'×'+r.h:'—'}</td><td>${r.q}</td><td>${r.mat}</td><td>${r.e}</td></tr>`).join('');
  const sum=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join(' · ');
  openModal(`<h2>Спецификация</h2><p class="hint">Модулей: ${DS.items.length} · деталей: ${cnt} · ${sum}</p>
   <div style="max-height:50vh;overflow:auto"><table class="tbl"><thead><tr><th>№</th><th>Модуль</th><th>Деталь</th><th>Размер, мм</th><th>Кол-во</th><th>Материал</th><th>Кромка</th></tr></thead><tbody>${body}</tbody></table></div>
@@ -1083,7 +1106,7 @@ function dsSpec(){
 function dsSpecCsv(){
  const rows=dsSpecRows();if(!rows.length)return;
  const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';
- const csv=['Модуль;Деталь;Ширина;Высота;Кол-во;Материал;Кромка'].concat(rows.map(r=>[r.m,r.n,r.w,r.h,r.q,r.mat,r.e].map(esc).join(';'))).join('\r\n');
+ const csv=['Модуль;Деталь;Ширина;Высота;Кол-во;Материал;Кромка'].concat(rows.map(r=>[r.m,r.n,r.w||'—',r.h||'—',r.q,r.mat,r.e].map(esc).join(';'))).join('\r\n');
  dl('mebelkod-spec.csv','\ufeff'+csv,'text/csv');
 }
 function dsAdd(){const sel=document.querySelector('#dsLib');dsAddModule(DS_LIB[+sel.value||0]);}
@@ -1135,17 +1158,39 @@ function loadThree(){if(window.THREE&&window.__rbReady)return Promise.resolve();
   if(window.THREE){loadRb();return;}
   add('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',loadRb,rej);});}
 function d3PanelInit(){
- const q=document.querySelector('#d3q'),cs=document.querySelector('#d3cat'),list=document.querySelector('#d3list');
- if(!q||!list)return;
- const cats=[...new Set(DS_LIB.map(m=>m.cat))];
- cs.innerHTML='<option value="">Все модули</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
- const paint=()=>{const s=(q.value||'').trim().toLowerCase(),c=cs.value;
-  const arr=DS_LIB.map((m,i)=>({m,i})).filter(({m})=>(!c||m.cat===c)&&(!s||m.n.toLowerCase().includes(s)));
-  list.innerHTML=arr.length?arr.map(({m,i})=>`<button data-act="d3-add" data-i="${i}">${esc(m.n)}<small>${m.w}×${m.d}</small></button>`).join(''):'<p class="hint" style="padding:6px">Ничего не найдено</p>';};
- q.oninput=paint;cs.onchange=paint;paint();
+ const pane=document.querySelector('#d3pane');if(!pane)return;
+ const tabs=document.querySelector('.d3tabs');
+ if(tabs)tabs.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;D3_TAB=b.dataset.t;tabs.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));d3PaneRender();};
+ d3PaneRender();
+}
+function d3PaneRender(){
+ const pane=document.querySelector('#d3pane');if(!pane)return;
+ const it=DS.items.find(o=>o.id===DS_SEL)||null;
+ if(D3_TAB==='mod'){
+  const cats=[...new Set(DS_LIB.map(m=>m.cat))];
+  pane.innerHTML=`<input id="d3q" class="d3q" placeholder="Поиск…" value="${esc(D3_Q)}"><select id="d3cat" class="d3cat"><option value="">Все модули</option>${cats.map(c=>`<option${D3_CAT===c?' selected':''}>${esc(c)}</option>`).join('')}</select><div id="d3list" class="d3list"></div>`;
+  const q=pane.querySelector('#d3q'),cs=pane.querySelector('#d3cat'),list=pane.querySelector('#d3list');
+  const paint=()=>{D3_Q=q.value;D3_CAT=cs.value;const s=D3_Q.trim().toLowerCase();
+   const arr=DS_LIB.map((m,i)=>({m,i})).filter(({m})=>(!D3_CAT||m.cat===D3_CAT)&&(!s||m.n.toLowerCase().includes(s)));
+   list.innerHTML=arr.length?arr.map(({m,i})=>`<button data-act="d3-add" data-i="${i}">${esc(m.n)}<small>${m.w}×${m.d}</small></button>`).join(''):'<p class="hint" style="padding:6px">Ничего не найдено</p>';};
+  q.oninput=paint;cs.onchange=paint;paint();
+  return;
+ }
+ if(D3_TAB==='fit'){
+  const fit=(it&&it.fit)||[];
+  pane.innerHTML=`<p class="hint">${it?('Модуль: '+esc(it.n)):'Выберите модуль в 3D — фурнитура попадёт в его спецификацию.'}</p><div class="d3cards">${DS_FITTINGS.map((f,i)=>{const e=fit.find(x=>x.n===f.n);return `<button class="d3card" data-act="d3-fit" data-i="${i}"><span>${esc(f.n)}</span>${e?'<b>'+e.q+'</b>':''}</button>`;}).join('')}</div>${fit.length?'<button class="sm" data-act="d3-fit-clear">Очистить фурнитуру</button>':''}`;
+  return;
+ }
+ if(D3_TAB==='mat'){
+  pane.innerHTML=`<p class="hint">${it?('Фасад: '+esc(it.n)):'Выберите модуль — цвет применится к нему.'}</p><div class="d3cards">${DS_FAC.map(f=>`<button class="d3card ${it&&it.fc===f.c?'on':''}" data-act="d3-mat" data-c="${f.c}"><i style="background:${f.c}"></i>${f.n}</button>`).join('')}</div><p class="hint">Корпус</p><div class="d3cards">${DS_BODY.map(b=>`<button class="d3card ${it&&it.bc===b.c?'on':''}" data-act="d3-body" data-c="${b.c}"><i style="background:${b.c}"></i>${b.n}</button>`).join('')}</div>${it?'<button class="sm" data-act="d3-mat-all">Фасад всем модулям</button>':''}`;
+  return;
+ }
+ const src=D3_TAB==='tech'?DS_LIB.map((m,i)=>({m,i})).filter(x=>x.m.cat==='Техника'):(D3_TAB==='sink'?DS_SINK.map((m,i)=>({m,i})):DS_DEC.map((m,i)=>({m,i})));
+ const act=D3_TAB==='tech'?'d3-add':'d3-extra';
+ pane.innerHTML='<div class="d3list">'+(src.length?src.map(({m,i})=>`<button data-act="${act}" data-i="${i}" data-set="${D3_TAB}">${esc(m.n)}<small>${m.w}×${m.d}</small></button>`).join(''):'<p class="hint">Пусто</p>')+'</div>';
 }
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div class="d3body"><aside class="d3side"><div class="d3sidehead">Модули</div><input id="d3q" class="d3q" placeholder="Поиск…"><select id="d3cat" class="d3cat"></select><div id="d3list" class="d3list"></div></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div class="d3body"><aside class="d3side"><div class="d3tabs">${[['mod','Модули'],['fit','Фурнитура'],['mat','Материалы'],['tech','Техника'],['sink','Мойки'],['dec','Декор']].map(([k,n])=>`<button data-t="${k}" class="${D3_TAB===k?'on':''}">${n}</button>`).join('')}</div><div id="d3pane" class="d3pane"></div></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить. Слева — вкладки: модули, фурнитура, материалы, техника, мойки, декор.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
@@ -1273,6 +1318,7 @@ function start3D(el,list){
   const g=new TH.Group();g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;g.userData.dsId=it.id;scene.add(g);
   const w=Math.max(100,it.w||600),d=Math.max(60,it.d||600),h=Math.max(50,it.h||720),y0=it.y0||0;
   const mod=/Модуль|Пенал|Шкаф|Тумба|Комод|Ярус|Антресоль|Стеллаж|Остров|Стойка|Прихож/.test(it.n||'');
+  const bmat=it.bc?std({color:new TH.Color(it.bc),roughness:.64,metalness:.03}):M_BODY;
   const ops=[];g.userData.openables=ops;
   const box=(m,x0,Y0,z0,x1,Y1,z1)=>{const b=new TH.Mesh(rbox(mm(x1-x0),mm(Y1-Y0),mm(z1-z0)),m);
    b.position.set(mm((x0+x1)/2),mm((Y0+Y1)/2),mm((z0+z1)/2));b.castShadow=true;b.receiveShadow=true;b.userData.dsId=it.id;g.add(b);pickDs.push(b);return b;};
@@ -1281,12 +1327,12 @@ function start3D(el,list){
    cells.forEach(cell=>{box(M_SOLID,cell[0],y0,cell[1],cell[0]+cell[2],y0+h,cell[1]+cell[3]);});
   }else{
    const t=16,z=d-2;
-   box(M_BODY,0,y0,0,t,y0+h,d);
-   box(M_BODY,w-t,y0,0,w,y0+h,d);
-   box(M_BODY,t,y0,0,w-t,y0+t,d);
-   box(M_BODY,t,y0+h-t,0,w-t,y0+h,d);
-   box(M_BODY,t,y0+t,0,w-t,y0+h-t,8);
-   if(h>=880)box(M_BODY,t,y0+Math.round(h/2)-8,8,w-t,y0+Math.round(h/2)+8,d-20);
+   box(bmat,0,y0,0,t,y0+h,d);
+   box(bmat,w-t,y0,0,w,y0+h,d);
+   box(bmat,t,y0,0,w-t,y0+t,d);
+   box(bmat,t,y0+h-t,0,w-t,y0+h,d);
+   box(bmat,t,y0+t,0,w-t,y0+h-t,8);
+   if(h>=880)box(bmat,t,y0+Math.round(h/2)-8,8,w-t,y0+Math.round(h/2)+8,d-20);
    const fm=it.fc?std({color:new TH.Color(it.fc),roughness:.5,metalness:.06}):M_FAS;
    const dr=it.door||'две',th=Math.max(20,h-4),zf=d+t/2;
    const mkDoor=(x0,width,side)=>{const pv=new TH.Group();
@@ -1370,14 +1416,12 @@ function start3D(el,list){
  function refreshFurn(it){const keep=pickDs.filter(m=>m.userData.dsId!==it.id);pickDs.length=0;keep.forEach(m=>pickDs.push(m));
   const old=furnGroups[it.id];if(old){scene.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});delete furnGroups[it.id];}
   addFurn(it);if(fsel===it.id)highlight(it.id);}
- function pickFurn(id){const it=dsItem(id);if(!it)return;fsel=id;highlight(id);select(null);dsPanel(it);try{DS_SEL=id;}catch(e){}}
+ function pickFurn(id){const it=dsItem(id);if(!it)return;fsel=id;highlight(id);select(null);dsPanel(it);try{DS_SEL=id;}catch(e){}if(typeof d3PaneRender==='function'&&D3_TAB!=='mod')d3PaneRender();}
  function dsPanel(it){const box=$('#d3info');if(!box)return;if(!it){box.innerHTML='';return;}
   box.innerHTML=`<div class="d3obj"><div class="d3t"><b>${esc(it.n)}</b><button class="sm" data-d3="close">✕</button></div>
    <div class="d3g"><label>Ш<input type="number" data-f="w" value="${Math.round(it.w||0)}"></label><label>Г<input type="number" data-f="d" value="${Math.round(it.d||0)}"></label><label>В<input type="number" data-f="h" value="${Math.round(it.h||0)}"></label><label>X<input type="number" data-f="x" value="${Math.round(it.x||0)}"></label><label>Z<input type="number" data-f="z" value="${Math.round(it.z||0)}"></label><label>∠<input type="number" data-f="rot" value="${Math.round(it.rot||0)}"></label></div>
-   <div class="d3b"><button class="sm" data-d3="rot-">−90°</button><button class="sm" data-d3="rot+">+90°</button><button class="sm" data-d3="dup">Дублировать</button><button class="sm" data-d3="del">Удалить</button></div>
-   <div class="d3b" style="margin-top:5px;align-items:center"><span style="font-size:10px;color:#9fb3bc">Фасад</span><select data-f="fc">${[['','Дуб'],['#ece8df','Белый'],['#d9c9a8','Крем'],['#5b6166','Графит'],['#8a9464','Олива'],['#6f8796','Синий']].map(([v,n])=>`<option value="${v}" ${((it.fc||'')===v)?'selected':''}>${n}</option>`).join('')}</select></div></div>`;
+   <div class="d3b"><button class="sm" data-d3="rot-">−90°</button><button class="sm" data-d3="rot+">+90°</button><button class="sm" data-d3="dup">Дублировать</button><button class="sm" data-d3="del">Удалить</button></div></div>`;
   box.oninput=e=>{const f=e.target.getAttribute('data-f');if(!f)return;
-   if(f==='fc'){it.fc=e.target.value||undefined;refreshFurn(it);dsSave();return;}
    const v=+e.target.value;if(!isFinite(v))return;
    if(f==='w'||f==='d'||f==='h'){it[f]=Math.max(10,v);refreshFurn(it);}
    else{it[f]=v;const g=furnGroups[it.id];if(g){g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;}if(selBox&&g){selBox.box.setFromObject(g);selBox.updateMatrixWorld(true);}}};
@@ -1429,7 +1473,7 @@ function start3D(el,list){
  window.addEventListener('keydown',onKey);
  function zoom(f){if(st.r<.3){cam.fov=clamp(cam.fov*f,25,100);cam.updateProjectionMatrix();}else st.r=clamp(st.r*f,.4,60);}
  const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();});ro.observe(el);
- R3={renderer,ro,raf:0,labels,select,opDoors:()=>opAll(!anyOpen()),addItem:it=>{addFurn(it);},pick:id=>pickFurn(id),keyOff:()=>window.removeEventListener('keydown',onKey),setCam(v){cam.fov=55;cam.updateProjectionMatrix();if(v==='in'){const cu=R.find(o=>o.p.id===(P&&P.id));cam.fov=75;
+ R3={renderer,ro,raf:0,labels,select,opDoors:()=>opAll(!anyOpen()),addItem:it=>{addFurn(it);},refresh:it=>{refreshFurn(it);},pick:id=>pickFurn(id),keyOff:()=>window.removeEventListener('keydown',onKey),setCam(v){cam.fov=55;cam.updateProjectionMatrix();if(v==='in'){const cu=R.find(o=>o.p.id===(P&&P.id));cam.fov=75;
   if(cu){const q=cu.pts.map(pt=>cu.W2(pt[0],pt[1])),x0=Math.min(...q.map(v=>v.x)),x1=Math.max(...q.map(v=>v.x)),z0=Math.min(...q.map(v=>v.z)),z1=Math.max(...q.map(v=>v.z)),mx=(x0+x1)/2,mz=(z0+z1)/2;
    st.tg.set(mx,1.15,mz);st.r=Math.max(.6,Math.hypot(x1-x0,z1-z0)*.3);st.ph=1.47;st.th=Math.atan2(x0-mx,z0-mz);st.inRoom=true;}
   else{st.r=.01;st.tg.set(cx,1.55,cz);st.ph=Math.PI/2;}
@@ -1472,6 +1516,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'apt-fit':APT_FIT=true;drawApartment();break;
  case 'ds-add':dsAdd();break;
  case 'd3-add':{const m=DS_LIB[+d.i||0],it=dsAddTo3D(m);if(it&&R3&&R3.addItem)R3.addItem(it);else if(view==='d3')render3D();if(R3&&R3.pick)R3.pick(it.id);break;}
+ case 'd3-extra':{const m=(d.set==='sink'?DS_SINK:DS_DEC)[+d.i||0],it=dsAddTo3D(m);if(it&&R3&&R3.addItem)R3.addItem(it);else if(view==='d3')render3D();if(R3&&R3.pick)R3.pick(it.id);break;}
+ case 'd3-fit':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;const f=DS_FITTINGS[+d.i||0];it.fit=it.fit||[];const e=it.fit.find(x=>x.n===f.n);if(e)e.q+=f.q||1;else it.fit.push({n:f.n,q:f.q||1});dsSave();d3PaneRender();break;}
+ case 'd3-fit-clear':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.fit=[];dsSave();d3PaneRender();break;}
+ case 'd3-mat':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.fc=d.c;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
+ case 'd3-body':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.bc=d.c;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
+ case 'd3-mat-all':{const sel=DS.items.find(o=>o.id===DS_SEL);if(!sel||!sel.fc)break;DS.items.forEach(o=>o.fc=sel.fc);dsSave();DS.items.forEach(o=>{if(R3&&R3.refresh)R3.refresh(o);});d3PaneRender();break;}
  case 'ds-rot':dsRotate(90);break;
  case 'ds-rot2':dsRotate(-90);break;
  case 'ds-del':dsDelete();break;
