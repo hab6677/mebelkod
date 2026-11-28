@@ -931,7 +931,7 @@ async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
  main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Края прилипают к стенам и модулям; стрелки — 1 мм (Shift — 10); колёсико — масштаб, пустое место — сдвиг.</p></div>
   <div class="row"><select id="dsLib">${DS_LIB.map((m,i)=>`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`).join('')}</select>
-  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
+  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
   <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
    <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
     <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
@@ -995,6 +995,30 @@ async function renderDesigner(){
  setTimeout(function(){DS_FIT=true;dsDraw();},60);
  if(window.__dsRO)try{window.__dsRO.disconnect();}catch(e){}
  try{window.__dsRO=new ResizeObserver(function(){DS_FIT=true;dsDraw();});window.__dsRO.observe(c);}catch(e){}
+}
+function dsSpecRows(){
+ const rows=[];
+ DS.items.forEach(it=>{const P=dsParts(it);
+  P.forEach(p=>rows.push({m:it.n,n:p.n,w:Math.round(p.w),h:Math.round(p.h),q:p.q,mat:p.m,e:p.e}));
+ });
+ return rows;
+}
+function dsSpec(){
+ const rows=dsSpecRows();
+ if(!rows.length){openModal('<h2>Спецификация</h2><p class="hint">Добавьте мебель в «Дизайнер» — детали появятся здесь.</p><div class="mbtns"><button data-act="close">Закрыть</button></div>');return;}
+ let area={},cnt=0;
+ rows.forEach(r=>{area[r.mat]=(area[r.mat]||0)+(r.w*r.h*r.q)/1e6;cnt+=r.q;});
+ const body=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.m}</td><td>${r.n}</td><td>${r.w}×${r.h}</td><td>${r.q}</td><td>${r.mat}</td><td>${r.e}</td></tr>`).join('');
+ const sum=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join(' · ');
+ openModal(`<h2>Спецификация</h2><p class="hint">Модулей: ${DS.items.length} · деталей: ${cnt} · ${sum}</p>
+  <div style="max-height:50vh;overflow:auto"><table class="tbl"><thead><tr><th>№</th><th>Модуль</th><th>Деталь</th><th>Размер, мм</th><th>Кол-во</th><th>Материал</th><th>Кромка</th></tr></thead><tbody>${body}</tbody></table></div>
+  <div class="mbtns"><button class="pri" data-act="ds-spec-csv">⬇ CSV</button><button data-act="close">Закрыть</button></div>`);
+}
+function dsSpecCsv(){
+ const rows=dsSpecRows();if(!rows.length)return;
+ const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const csv=['Модуль;Деталь;Ширина;Высота;Кол-во;Материал;Кромка'].concat(rows.map(r=>[r.m,r.n,r.w,r.h,r.q,r.mat,r.e].map(esc).join(';'))).join('\r\n');
+ dl('mebelkod-spec.csv','\ufeff'+csv,'text/csv');
 }
 function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value||0];
  const it={id:uid(),n:m.n,w:m.w,d:m.d,h:m.h,x:0,z:0,rot:0};
@@ -1260,6 +1284,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'ds-rot2':dsRotate(-90);break;
  case 'ds-del':dsDelete();break;
  case 'ds-fit':DS_FIT=true;dsDraw();break;
+ case 'ds-spec':dsSpec();break;
+ case 'ds-spec-csv':dsSpecCsv();break;
  case 'apt-separate':aptSeparate();break;
  case 'droom':{if(!P||d.id===P.id)break;const q=APT_LIST.find(x=>x.id===d.id)||(await DB.all()).find(x=>x.id===d.id);if(!q)break;await flush();migrate(q);P=q;cw=0;view='draw';render();break;}
  case 'apt-reset':await aptReset();break;
