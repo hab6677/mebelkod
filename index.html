@@ -906,24 +906,37 @@ function closeModal(){$('#modal').classList.add('hidden');$('#modal').innerHTML=
 /* ---------- импорт / экспорт ---------- */
 function exportJSON(){flush();dl(`zamer-${(P.name||'room').replace(/[\\/:*?"<>|]+/g,'_')}.json`,JSON.stringify(P),'application/json');}
 // Файл для скрипта «Замер в Базис»: без фото (маленький — переслать себе в Telegram/почту), русские буквы — \uXXXX (Базис прочитает в любой кодировке)
-function exportBazis(){flush();
+async function exportBazis(){await flush();
+ const roomOf=p=>({
+  id:p.id,
+  object:{name:p.name,address:p.address,type:p.type,typeName:RT[p.type],height:p.height,roomName:p.roomName,thickness:p.thick},
+  placement:{x:Math.round(p.aptX||0),z:Math.round(p.aptZ||0),rot:p.aptRot||0},
+  walls:p.walls.map((w,i)=>({
+   id:i+1,name:w.name,length:wallL(w),height:wallH(p,w),angle:w.angle,
+   measurements:{length:w.len3,height:w.h3},
+   items:w.items.filter(placed).map(it=>({type:it.type,name:T[it.type].n,side:it.side,x:it.x,y:it.y,width:it.w,height:it.h,depth:it.d,count:it.count||1,ex:it.ex||{},sizes3:it.w3?{width:it.w3,height:it.h3}:null,note:it.note||''}))
+  })),
+  notes:p.note||''
+ });
+ const rooms=[],add=p=>{if(p&&p.id&&p.walls&&p.walls.length&&!rooms.some(r=>r.id===p.id))rooms.push(roomOf(p));};
+ add(P);
+ try{(await DB.all()).forEach(add);}catch(e){}
  const payload={
   format:'MebelKod/BazisBridge/1.0',
+  revision:'1.1',
   generatedAt:new Date().toISOString(),
   source:'МЕБЕЛЬНЫЙ КОД — замер помещения',
+  units:'mm',
   object:{name:P.name,address:P.address,type:P.type,typeName:RT[P.type],height:P.height,roomName:P.roomName},
-  walls:P.walls.map((w,i)=>({
-   id:i+1,name:w.name,length:wallL(w),height:wallH(P,w),angle:w.angle,
-   measurements:{length:w.len3,height:w.h3},
-   items:w.items.map(it=>({type:it.type,name:T[it.type].n,side:it.side,x:it.x,y:it.y,width:it.w,height:it.h,depth:it.d,count:it.count||1,note:it.note||''}))
-  })),
-  notes:P.note||''
+  walls:roomOf(P).walls,
+  notes:P.note||'',
+  apartment:{rooms,positions:rooms.map(r=>({roomId:r.id,name:r.object.name,x:r.placement.x,z:r.placement.z,rot:r.placement.rot}))}
  };
  const data=JSON.stringify(payload,null,2);
  const name=`mebelkod-export.json`;
- try{const f=new File([data],name,{type:'application/json'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return;}}catch(e){}
- dl(name,data,'application/json');}
-function importFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const raw=JSON.parse(await inp.files[0].text());const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.some(p=>!p||!Array.isArray(p.walls)))throw 0;let last=null;for(const p of list){migrate(p);p.id=p.id||uid();await DB.put(p);last=p;}P=last;view='obj';cw=0;render();}catch(e){alert('Это не файл замера');}};inp.click();}
+ try{const f=new File([data],name,{type:'application/json'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});window.__lastExport=data;return;}}catch(e){}
+ window.__lastExport=data;dl(name,data,'application/json');}
+function importFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const raw=JSON.parse(await inp.files[0].text());if(raw&&raw.format&&String(raw.format).indexOf('MebelKod/BazisBridge')===0)throw 2;const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.some(p=>!p||!Array.isArray(p.walls)))throw 0;let last=null;for(const p of list){migrate(p);p.id=p.id||uid();await DB.put(p);last=p;}P=last;view='obj';cw=0;render();}catch(e){alert(e===2?'Это файл выгрузки в Базис. Для переноса используйте «Файл замера (.json)»':'Это не файл замера');}};inp.click();}
 
 /* ---------- события ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
