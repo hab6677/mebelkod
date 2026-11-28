@@ -164,7 +164,7 @@ const CATS={
 };
 // pt — точечный элемент (размер до центра), open — проём, full — во всю высоту стены, ch — в цепочку размеров
 const T={
- window:{n:'Окно',c:'open',i:'🪟',col:'#93c5fd',open:1,ch:1,m3:1,ex:['sill','opening']},
+ window:{n:'Окно',c:'open',i:'🪟',col:'#93c5fd',open:1,ch:1,m3:1,ex:['sill','sillT','opening']},
  door:{n:'Дверь',c:'open',i:'🚪',col:'#d6a77a',open:1,ch:1,m3:1,y0:1,ex:['swing']},
  arch:{n:'Проём / арка',c:'open',i:'⬜',col:'#e2e8f0',open:1,ch:1,m3:1,y0:1},
  balcony:{n:'Балконный блок',c:'open',i:'🏙️',col:'#93c5fd',open:1,ch:1,m3:1,y0:1,ex:['opening']},
@@ -199,6 +199,7 @@ const EX={
  count:{l:'Кол-во постов (в блоке)',t:'number'},
  dia:{l:'Диаметр, мм',t:'number'},
  sill:{l:'Подоконник (вылет), мм',t:'number'},
+ sillT:{l:'Толщина подоконника, мм',t:'number'},
  opening:{l:'Открывание',t:'select',o:['глухое','поворотное левое','поворотное правое','поворотно-откидное','раздвижное']},
  swing:{l:'Открывание двери',t:'select',o:['внутрь, петли слева','внутрь, петли справа','наружу, петли слева','наружу, петли справа','раздвижная']},
  power:{l:'Под что / мощность',t:'text'},
@@ -808,15 +809,19 @@ function start3D(el,list){
       if(q.h>1400)bar(q.w,50,o.th*.6,q.cx,q.y0+q.h*.55,z0);
       const gl=new TH.Mesh(new TH.PlaneGeometry(Math.max(.1,q.w*s-.1),Math.max(.1,q.h*s-.1)),new TH.MeshStandardMaterial({color:0xbfe0f2,roughness:.05,metalness:.15,transparent:true,opacity:.38,side:TH.DoubleSide}));
       gl.position.set(q.cx*s,q.cy*s,z0);items.add(gl);
-      if(it.type==='window'){const sl=Math.max(num(it.ex&&it.ex.sill)||0,180),sm=new TH.Mesh(new TH.BoxGeometry((q.w+120)*s,.035,sl*s),new TH.MeshStandardMaterial({color:0xfaf8f4,roughness:.55}));
-       sm.position.set(q.cx*s,q.y0*s-.02,sl*s/2-.02);sm.castShadow=true;items.add(sm);}}
+      if(it.type==='window'){const sl=Math.max(num(it.ex&&it.ex.sill)||0,180),sth=Math.max(15,num(it.ex&&it.ex.sillT)||35),sm=new TH.Mesh(new TH.BoxGeometry((q.w+120)*s,sth*s,sl*s),new TH.MeshStandardMaterial({color:0xfaf8f4,roughness:.55}));
+       sm.position.set(q.cx*s,(q.y0-sth/2)*s,sl*s/2-.01);sm.castShadow=true;items.add(sm);}}
      else if(it.type==='door'){
+      const sw=String((it.ex&&it.ex.swing)||''),hingeRight=sw.includes('справа'),outw=sw.includes('наружу'),slide=sw.includes('раздвиж');
       bar(q.w,50,o.th*.72,q.cx,q.y0+25,z0);bar(q.w,50,o.th*.72,q.cx,q.y0+q.h-25,z0);
       bar(50,q.h,o.th*.72,q.x0+25,q.cy,z0);bar(50,q.h,o.th*.72,q.x0+q.w-25,q.cy,z0);
-      const lw=Math.max(200,q.w-80),lh=Math.max(200,q.h-60),dm=new TH.Mesh(new TH.BoxGeometry(lw*s,lh*s,.04),new TH.MeshStandardMaterial({color:0xb8834e,roughness:.72,metalness:0}));
-      dm.position.set(q.cx*s,(q.y0+40+lh/2)*s,z0);dm.castShadow=true;items.add(dm);
-      const hnd=new TH.Mesh(new TH.CylinderGeometry(.012,.012,.09,12),new TH.MeshStandardMaterial({color:0xcdc6b8,roughness:.35,metalness:.7}));
-      hnd.rotation.x=Math.PI/2;hnd.position.set((q.fromRight?q.x0+110:q.x0+q.w-110)*s,(q.y0+q.h*.45)*s,z0+.06);items.add(hnd);}
+      const lw=Math.max(200,q.w-80),lh=Math.max(200,q.h-60),leafMat=new TH.MeshStandardMaterial({color:0xb8834e,roughness:.72,metalness:0}),hy=q.y0+40;
+      if(slide){const dm=new TH.Mesh(new TH.BoxGeometry(lw*s,lh*s,.04),leafMat);dm.position.set((q.cx+(hingeRight?-1:1)*q.w*.18)*s,(hy+lh/2)*s,z0);dm.castShadow=true;items.add(dm);}
+      else{const dir=hingeRight?-1:1,hx=hingeRight?q.x0+q.w-40:q.x0+40,pivot=new TH.Group();
+       pivot.position.set(hx*s,hy*s,z0);pivot.rotation.y=-dir*(outw?-.55:.55);
+       const dm=new TH.Mesh(new TH.BoxGeometry(lw*s,lh*s,.04),leafMat);dm.position.set(dir*lw/2*s,lh/2*s,0);dm.castShadow=true;pivot.add(dm);
+       const hnd=new TH.Mesh(new TH.CylinderGeometry(.012,.012,.09,12),new TH.MeshStandardMaterial({color:0xcdc6b8,roughness:.35,metalness:.7}));
+       hnd.rotation.x=Math.PI/2;hnd.position.set(dir*(lw-110)*s,lh*.45*s,.06);pivot.add(hnd);items.add(pivot);}}
      const fr=[[q.x0,q.y0],[q.x0+q.w,q.y0],[q.x0+q.w,q.y0+q.h],[q.x0,q.y0+q.h],[q.x0,q.y0]].map(v=>new TH.Vector3(v[0]*s,v[1]*s,.002));items.add(new TH.Line(new TH.BufferGeometry().setFromPoints(fr),new TH.LineBasicMaterial({color:0x334155})));}
     else{const dd=Math.max(num(it.d)||0,it.type==='apron'?3:15)*s,mt=new TH.MeshLambertMaterial({color:col,transparent:it.type==='apron'||it.type==='niche',opacity:it.type==='apron'?.75:it.type==='niche'?.5:1});
      if(tt.pt){for(let k=0;k<q.cnt;k++){const cyl=new TH.CylinderGeometry(q.u*s/2,q.u*s/2,dd,20);cyl.rotateX(Math.PI/2);const m=new TH.Mesh(cyl,mt);m.position.set((q.x0+q.u*(k+.5))*s,q.cy*s,dd/2);items.add(m);}}
