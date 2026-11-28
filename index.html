@@ -931,7 +931,7 @@ async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
  main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Края прилипают к стенам и модулям; стрелки — 1 мм (Shift — 10); колёсико — масштаб, пустое место — сдвиг.</p></div>
   <div class="row"><select id="dsLib">${DS_LIB.map((m,i)=>`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`).join('')}</select>
-  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-bazis">Из Базиса</button><button class="sm" data-act="ds-bazis-open">Модель из Базиса</button><input type="file" id="dsBazisFile" accept=".json,application/json" style="display:none"><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
+  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-catalog">Каталог Браво</button><button class="sm" data-act="ds-bazis">Из Базиса</button><button class="sm" data-act="ds-bazis-open">Модель из Базиса</button><input type="file" id="dsBazisFile" accept=".json,application/json" style="display:none"><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
   <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
    <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
     <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
@@ -1003,6 +1003,22 @@ async function renderDesigner(){
  if(window.__dsRO)try{window.__dsRO.disconnect();}catch(e){}
  try{window.__dsRO=new ResizeObserver(function(){DS_FIT=true;dsDraw();});window.__dsRO.observe(c);}catch(e){}
 }
+let CAT=null;
+async function dsCatalogOpen(){
+ if(!CAT){try{CAT=await (await fetch('modules.json?v=1')).json();}catch(e){CAT={items:[]};}}
+ const cats=[...new Set((CAT.items||[]).map(i=>i.cat))].sort();
+ openModal(`<h2>Каталог модулей Браво</h2><p class="hint">Фрагменты из папки «05 Фрагменты\\Браво». Нажмите модуль — он добавится на план; размеры потом правятся справа.</p>
+  <div class="row" style="margin-bottom:8px"><input id="catQ" placeholder="Поиск по названию" style="flex:1"><select id="catSel"><option value="">Все категории</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <div id="catList" style="max-height:55vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px"></div>
+  <div class="mbtns"><button data-act="close">Закрыть</button></div>`);
+ const q=document.querySelector('#catQ'),sel=document.querySelector('#catSel'),list=document.querySelector('#catList');
+ const render=()=>{const s1=(q.value||'').trim().toLowerCase(),c=sel.value;
+  const arr=(CAT.items||[]).filter(i=>(!c||i.cat===c)&&(!s1||i.n.toLowerCase().indexOf(s1)>=0));
+  window.__catView=arr.slice(0,400);
+  list.innerHTML=arr.length?arr.slice(0,400).map((i,k)=>`<button class="sm" data-act="ds-cat-add" data-i="${k}" style="text-align:left;justify-content:flex-start;white-space:normal">${esc(i.n)}<br><small class="muted">${esc(i.cat)}${i.w?' · '+i.w+'×'+(i.d||'?')+(i.h?'×'+i.h:'')+' мм':(i.h?' · h '+i.h: '')}</small></button>`).join(''):'<p class="hint">Ничего не найдено.</p>';
+ };
+ q.oninput=render;sel.onchange=render;render();
+}
 function dsBazisLoad(){try{return JSON.parse(localStorage.getItem('mebelkod-bazis-model')||'null');}catch(e){return null;}}
 function dsBazisOpen(){
  const d=dsBazisLoad();
@@ -1045,8 +1061,9 @@ function dsSpecCsv(){
  const csv=['Модуль;Деталь;Ширина;Высота;Кол-во;Материал;Кромка'].concat(rows.map(r=>[r.m,r.n,r.w,r.h,r.q,r.mat,r.e].map(esc).join(';'))).join('\r\n');
  dl('mebelkod-spec.csv','\ufeff'+csv,'text/csv');
 }
-function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value||0];
- const it={id:uid(),n:m.n,w:m.w,d:m.d,h:m.h,x:0,z:0,rot:0};
+function dsAdd(){const sel=document.querySelector('#dsLib');dsAddModule(DS_LIB[+sel.value||0]);}
+function dsAddModule(m){if(!m)return;
+ const it={id:uid(),n:m.n,w:Math.max(100,m.w||600),d:Math.max(50,m.d||600),h:m.h||720,x:0,z:0,rot:0};
  it.y0=m.y0||0; if(m.wall)it.wall=1;
  if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt;
  if(/^Кухня/.test(m.n)){it.fas='плитка';it.hFas=600;}
@@ -1322,6 +1339,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'ds-spec':dsSpec();break;
  case 'ds-bazis':{const f=document.querySelector('#dsBazisFile');if(f)f.click();break;}
  case 'ds-bazis-open':dsBazisOpen();break;
+ case 'ds-catalog':dsCatalogOpen();break;
+ case 'ds-cat-add':{const i=+(d.i||0),m=window.__catView&&window.__catView[i];if(m){closeModal();dsAddModule(m);}break;}
  case 'ds-bazis-csv':dsBazisCsv();break;
  case 'ds-spec-csv':dsSpecCsv();break;
  case 'apt-separate':aptSeparate();break;
