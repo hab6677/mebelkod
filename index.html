@@ -744,12 +744,17 @@ let DS={items:[]},DS_ROOMS=[],DS_SEL=null,DS_VIEW={scale:.06,ox:80,oy:80},DS_DRA
 const DS_LIB=[
  {n:'Кухня прямая',w:2400,d:600,h:850},
  {n:'Кухня прямая + верхний ярус',w:2400,d:600,h:850,hUp:700,dUp:350},
- {n:'Кухня прямая + верх + антресоль',w:2400,d:600,h:850,hUp:700,dUp:350,hAnt:300},
  {n:'Кухня угловая',w:2400,d:600,h:850,w2:1800},
  {n:'Кухня угловая + верхний ярус',w:2400,d:600,h:850,w2:1800,hUp:700,dUp:350},
- {n:'Кухня угловая + верх + антресоль',w:2400,d:600,h:850,w2:1800,hUp:700,dUp:350,hAnt:300},
- {n:'Антресоль',w:2400,d:350,h:300,hUp:300,dUp:350},
+ {n:'Антресоль кухонная',w:2400,d:350,h:300},
+ {n:'Антресоль кухонная узкая',w:600,d:350,h:300},
+ {n:'Антресоль шкафа',w:1000,d:600,h:400},
+ {n:'Антресоль прихожей',w:1200,d:450,h:350},
  {n:'Пенал',w:600,d:600,h:2200},
+ {n:'Пенал с духовкой',w:600,d:600,h:2200},
+ {n:'Пенал со встроенным холодильником',w:600,d:650,h:2200},
+ {n:'Пенал с СВЧ',w:600,d:600,h:2200},
+ {n:'Пенал под технику',w:600,d:600,h:2200},
  {n:'Верхние шкафы',w:2400,d:350,h:700},
  {n:'Остров',w:1800,d:900,h:900},
  {n:'Барная стойка',w:1200,d:450,h:1050},
@@ -772,6 +777,9 @@ const DS_LIB=[
  {n:'Стул',w:450,d:450,h:900},
  {n:'Холодильник',w:600,d:650,h:1800},
  {n:'Плита',w:600,d:600,h:850},
+ {n:'Духовка отдельная',w:600,d:600,h:600},
+ {n:'Посудомоечная машина',w:600,d:600,h:850},
+ {n:'Микроволновка',w:500,d:400,h:300},
  {n:'Мойка',w:600,d:600,h:850},
  {n:'Стиральная машина',w:600,d:600,h:850},
  {n:'Сушильная машина',w:600,d:600,h:850},
@@ -795,7 +803,7 @@ function dsWorld(x,y){return{x:(x-DS_VIEW.ox)/DS_VIEW.scale,z:(y-DS_VIEW.oy)/DS_
 function dsShowInfo(){const el=document.querySelector('#dsInfo');if(!el)return;const it=DS.items.find(x=>x.id===DS_SEL);
  const w2e=document.querySelector('[data-ds="w2"]'),w2row=document.querySelector('#dsW2Row');
  if(w2row)w2row.style.display=it&&it.w2?'':'none';
- const upRow=document.querySelector('#dsUpRow'); if(upRow)upRow.style.display=it&&(it.hUp||it.hAnt)?'':'none';
+ const upRow=document.querySelector('#dsUpRow'); if(upRow)upRow.style.display=it&&it.hUp?'':'none';
  const fasRow=document.querySelector('#dsFasRow'); if(fasRow)fasRow.style.display=it&&it.fas!==undefined?'':'none';
  const fasSel=document.querySelector('[data-ds="fas"]'); if(fasSel&&it)fasSel.value=it.fas||'';
  if(!it){el.textContent=DS.items.length?('Модулей: '+DS.items.length+' · выберите модуль на плане'):'Пока пусто — выберите модуль и нажмите «Добавить».';return;}
@@ -852,7 +860,7 @@ async function renderDesigner(){
     <label class="f"><span>Глубина, мм</span><input type="number" data-ds="d" inputmode="numeric"></label></div>
     <div class="grid2" id="dsW2Row" style="display:none"><label class="f"><span>Вторая сторона, мм</span><input type="number" data-ds="w2" inputmode="numeric"></label></div>
     <div id="dsUpRow" style="display:none"><div class="grid2"><label class="f"><span>Верхний ярус, высота</span><input type="number" data-ds="hUp" inputmode="numeric"></label><label class="f"><span>Верхний ярус, глубина</span><input type="number" data-ds="dUp" inputmode="numeric"></label></div>
-     <div class="grid2"><label class="f"><span>Антресоль, высота</span><input type="number" data-ds="hAnt" inputmode="numeric"></label></div></div>
+    </div>
     <div id="dsFasRow" style="display:none"><label class="f"><span>Фартук</span><select data-ds="fas"><option value="">нет</option><option>плитка</option><option>панель МДФ</option><option>стекло</option><option>камень</option><option>мозаика</option><option>штукатурка</option></select></label>
      <div class="grid2"><label class="f"><span>Высота фартука, мм</span><input type="number" data-ds="hFas" inputmode="numeric"></label></div></div>
     <div class="grid2"><label class="f"><span>Высота, мм</span><input type="number" data-ds="h" inputmode="numeric"></label></div>
@@ -892,7 +900,8 @@ function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value|
  const clash=(x,z)=>DS.items.some(o=>{const ob=dsBBox(o);const ox1=o.x+ob.minX,ox2=o.x+ob.maxX,oz1=o.z+ob.minZ,oz2=o.z+ob.maxZ;
   const bx1=x+bb.minX,bx2=x+bb.maxX,bz1=z+bb.minZ,bz2=z+bb.maxZ;
   return Math.min(ox2,bx2)-Math.max(ox1,bx1)>1&&Math.min(oz2,bz2)-Math.max(oz1,bz1)>1;});
- for(let i=0;i<15&&clash(cx,cz0);i++)cx+=stepX;
+ const isAnt=/^Антресоль/.test(m.n);
+ for(let i=0;i<15&&!isAnt&&clash(cx,cz0);i++)cx+=stepX;
  it.x=Math.round(cx/10)*10;it.z=Math.round(cz0/10)*10;
  DS.items.push(it);DS_SEL=it.id;dsSave();dsShowInfo();dsDraw();}
 function dsRotate(){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;it.rot=((it.rot||0)+90)%360;dsSave();dsShowInfo();dsDraw();}
