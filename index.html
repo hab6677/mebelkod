@@ -132,7 +132,6 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3list button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;border-bottom-color:var(--line);color:var(--ink);padding:5px 6px;border-radius:5px;font-size:12px;cursor:pointer}
 .d3list button:hover{background:var(--accent-soft);border-color:var(--accent)}
 .d3list small{color:var(--muted);font:600 10px ui-monospace,Consolas,monospace;white-space:nowrap}
-.d3more{width:100%}
 @media(max-width:860px){.d3body{flex-direction:column}.d3side{width:auto;flex:none;max-height:210px}}
 #preview svg text,#preview svg line,#preview svg polyline{pointer-events:none}
 @media print{
@@ -471,7 +470,7 @@ function updateProjectbar(){
  bar.classList.remove('hidden');
  const total=P.walls.length; const done=P.walls.filter(w=>full3(w.len3)&&full3(w.h3)).length;
  const pct=total?Math.round(done/total*100):0;
- bar.innerHTML=`<div class="pb-progress"><div class="pb-text"><span>Измерено стен</span><b>${done} / ${total}</b></div><div class="pb-track"><i style="width:${pct}%"></i></div></div><div class="pb-actions"><button data-act="save" class="pri">Сохранить</button><button data-act="export">Файл</button><button data-act="print">PDF</button><button data-act="bazis">В Базис</button></div>`;
+ bar.innerHTML=`<div class="pb-progress"><div class="pb-text"><span>Измерено стен</span><b>${done} / ${total}</b></div><div class="pb-track"><i style="width:${pct}%"></i></div></div><div class="pb-actions"><button data-act="save" class="pri">Сохранить</button><button data-act="export">Файл</button><button data-act="print">PDF</button></div>`;
 }
 function updateStatusbar(){
  const sb=document.querySelector('#statusbar'); if(!sb)return;
@@ -972,7 +971,7 @@ async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
  main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Края прилипают к стенам и модулям; стрелки — 1 мм (Shift — 10); колёсико — масштаб, пустое место — сдвиг.</p></div>
   <div class="row"><select id="dsLib">${[...new Set(DS_LIB.map(m=>m.cat))].map(c=>`<optgroup label="${esc(c)}">${DS_LIB.map((m,i)=>m.cat===c?`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`:'').join('')}</optgroup>`).join('')}</select>
-  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-catalog">Каталог Браво</button><button class="sm" data-act="ds-bazis">Из Базиса</button><button class="sm" data-act="ds-bazis-open">Модель из Базиса</button><input type="file" id="dsBazisFile" accept=".json,application/json" style="display:none"><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
+  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-spec">Спецификация</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
   <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
    <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
     <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
@@ -1035,51 +1034,10 @@ async function renderDesigner(){
    it.x=Math.round(it.x);it.z=Math.round(it.z);dsSave();dsShowInfo();dsDraw();return;}
   if(f==='w')it.w=v;else if(f==='d')it.d=v;else if(f==='w2')it.w2=v;else if(f==='hUp'){it.hUp=v;if(!it.dUp)it.dUp=350;}else if(f==='dUp')it.dUp=v;else if(f==='hAnt')it.hAnt=v;else if(f==='hFas')it.hFas=v;else if(f==='y0')it.y0=v;else if(f==='drawers')it.drawers=Math.max(1,Math.min(8,v));else if(f==='wUp')it.wUp=Math.max(20,v);else if(f==='yUp')it.yUp=v;else it.h=v;
   dsShowInfo();dsDraw();dsSave();});
- const bf=main().querySelector('#dsBazisFile');
- if(bf)bf.onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());
-   if(!d||String(d.format||'').indexOf('MebelKod/BazisModel')!==0||!Array.isArray(d.parts))throw 0;
-   localStorage.setItem('mebelkod-bazis-model',JSON.stringify(d));dsBazisOpen();
-  }catch(err){alert('Это не файл модели из Базиса. Запустите «Экспорт модели в JSON.js» в Базисе.');}
-  e.target.value='';};
  dsShowInfo();requestAnimationFrame(dsDraw);
  setTimeout(function(){DS_FIT=true;dsDraw();},60);
  if(window.__dsRO)try{window.__dsRO.disconnect();}catch(e){}
  try{window.__dsRO=new ResizeObserver(function(){DS_FIT=true;dsDraw();});window.__dsRO.observe(c);}catch(e){}
-}
-let CAT=null;
-async function dsCatalogOpen(){
- if(!CAT){try{CAT=await (await fetch('modules.json?v=1')).json();}catch(e){CAT={items:[]};}}
- const cats=[...new Set((CAT.items||[]).map(i=>i.cat))].sort();
- openModal(`<h2>Каталог модулей Браво</h2><p class="hint">Фрагменты из папки «05 Фрагменты\\Браво». Нажмите модуль — он добавится на план; размеры потом правятся справа.</p>
-  <div class="row" style="margin-bottom:8px"><input id="catQ" placeholder="Поиск по названию" style="flex:1"><select id="catSel"><option value="">Все категории</option>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-  <div id="catList" style="max-height:55vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px"></div>
-  <div class="mbtns"><button data-act="close">Закрыть</button></div>`);
- const q=document.querySelector('#catQ'),sel=document.querySelector('#catSel'),list=document.querySelector('#catList');
- const render=()=>{const s1=(q.value||'').trim().toLowerCase(),c=sel.value;
-  const arr=(CAT.items||[]).filter(i=>(!c||i.cat===c)&&(!s1||i.n.toLowerCase().indexOf(s1)>=0));
-  window.__catView=arr.slice(0,400);
-  list.innerHTML=arr.length?arr.slice(0,400).map((i,k)=>`<button class="sm" data-act="ds-cat-add" data-i="${k}" style="text-align:left;justify-content:flex-start;white-space:normal">${esc(i.n)}<br><small class="muted">${esc(i.cat)}${i.w?' · '+i.w+'×'+(i.d||'?')+(i.h?'×'+i.h:'')+' мм':(i.h?' · h '+i.h: '')}</small></button>`).join(''):'<p class="hint">Ничего не найдено.</p>';
- };
- q.oninput=render;sel.onchange=render;render();
-}
-function dsBazisLoad(){try{return JSON.parse(localStorage.getItem('mebelkod-bazis-model')||'null');}catch(e){return null;}}
-function dsBazisOpen(){
- const d=dsBazisLoad();
- if(!d||!Array.isArray(d.parts)){openModal('<h2>Модель из Базиса</h2><p class="hint">Сначала в Базисе запустите «Экспорт модели в JSON.js» (папка «Мои скрипты»), затем здесь нажмите «Из Базиса» и выберите файл.</p><div class="mbtns"><button data-act="close">Закрыть</button></div>');return;}
- const area={};let cnt=0;
- d.parts.forEach(p=>{cnt+=p.q;area[p.mat]=(area[p.mat]||0)+(p.w*p.h*p.q)/1e6;});
- const body=d.parts.map((p,i)=>{const e=(p.edges||[]).map(x=>x.side+' '+x.w).join(', ');return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.art||'')}</td><td>${p.w}×${p.h}</td><td>${p.t}</td><td>${p.q}</td><td>${esc(p.mat||'')}</td><td>${esc(e)}</td></tr>`;}).join('');
- const sum=Object.entries(area).map(([k,v])=>`${k||'без материала'}: ${v.toFixed(2)} м²`).join(' · ');
- openModal(`<h2>Модель из Базиса</h2><p class="hint">Деталей: ${cnt} (позиций ${d.parts.length}) · ${sum}</p>
-  <div style="max-height:52vh;overflow:auto"><table class="tbl"><thead><tr><th>№</th><th>Деталь</th><th>Артикул</th><th>Размер, мм</th><th>Толщ.</th><th>Кол-во</th><th>Материал</th><th>Кромка</th></tr></thead><tbody>${body}</tbody></table></div>
-  <div class="mbtns"><button class="pri" data-act="ds-bazis-csv">⬇ CSV</button><button data-act="close">Закрыть</button></div>`);
-}
-function dsBazisCsv(){
- const d=dsBazisLoad();if(!d||!d.parts)return;
- const esc2=v=>'"'+String(v).replace(/"/g,'""')+'"';
- const csv=['Деталь;Артикул;Ширина;Высота;Толщина;Кол-во;Материал;Кромка'].concat(d.parts.map(p=>[p.name,p.art||'',p.w,p.h,p.t,p.q,p.mat||'',(p.edges||[]).map(x=>x.side+' '+x.w).join(', ')].map(esc2).join(';'))).join('\r\n');
- dl('bazis-model-spec.csv','\ufeff'+csv,'text/csv');
 }
 function dsSpecRows(){
  const rows=[];
@@ -1144,12 +1102,11 @@ function dsDelete(){const i=DS.items.findIndex(x=>x.id===DS_SEL);if(i<0)return;D
 dsLoad();dsHistNow();
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;if(!(e.ctrlKey||e.metaKey))return;const k=(e.key||'').toLowerCase();
  if(k==='z'&&!e.shiftKey){e.preventDefault();dsUndo();}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();dsRedo();}});
-function renderReport(){main().innerHTML=`<div class="noprint card"><div class="row"><button class="pri" data-act="print">🖨 Печать / сохранить PDF</button><button data-act="export">⬇ Файл замера (.json)</button><button data-act="bazis">🧱 В Базис</button></div><p class="hint" style="margin:8px 0 0">Файл .json можно отправить коллеге и открыть в этом приложении кнопкой «Открыть файл замера». В PDF — выберите «Сохранить как PDF» в окне печати.<br>«В Базис» — файл без фото для Базис-Мебельщика: перешлите его себе на компьютер и откройте скриптом «Замер в Базис» (скачать — локальный скрипт). Скрипт построит стены, окна и двери проёмами, розетки, трубы, вытяжку, короба — на своих местах.</p></div><div class="report">${reportHTML()}</div>`;}
+function renderReport(){main().innerHTML=`<div class="noprint card"><div class="row"><button class="pri" data-act="print">🖨 Печать / сохранить PDF</button><button data-act="export">⬇ Файл замера (.json)</button></div><p class="hint" style="margin:8px 0 0">Файл .json можно отправить коллеге и открыть в этом приложении кнопкой «Открыть файл замера». В PDF — выберите «Сохранить как PDF» в окне печати.</p></div><div class="report">${reportHTML()}</div>`;}
 
 /* ---------- 3D ---------- */
 let R3=null;
 function loadThree(){if(window.THREE)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-let BM_ON=false;
 function d3PanelInit(){
  const q=document.querySelector('#d3q'),cs=document.querySelector('#d3cat'),list=document.querySelector('#d3list');
  if(!q||!list)return;
@@ -1161,7 +1118,7 @@ function d3PanelInit(){
  q.oninput=paint;cs.onchange=paint;paint();
 }
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div class="d3body"><aside class="d3side"><div class="d3sidehead">Модули</div><input id="d3q" class="d3q" placeholder="Поиск…"><select id="d3cat" class="d3cat"></select><div id="d3list" class="d3list"></div><button class="sm d3more" data-act="ds-catalog">Каталог Браво</button></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div class="d3body"><aside class="d3side"><div class="d3sidehead">Модули</div><input id="d3q" class="d3q" placeholder="Поиск…"><select id="d3cat" class="d3cat"></select><div id="d3list" class="d3list"></div></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
@@ -1183,8 +1140,7 @@ function start3D(el,list){
  const scene=new TH.Scene();scene.background=new TH.Color(0x0a1013);const cam=new TH.PerspectiveCamera(55,el.clientWidth/el.clientHeight,.01,200);
  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.95));const dlt=new TH.DirectionalLight(0xfff3e2,1.05);dlt.position.set(3,18,4);dlt.castShadow=true;dlt.shadow.mapSize.set(1024,1024);dlt.shadow.bias=-.0008;dlt.shadow.camera.near=1;dlt.shadow.camera.far=40;dlt.shadow.camera.left=-20;dlt.shadow.camera.right=20;dlt.shadow.camera.top=20;dlt.shadow.camera.bottom=-20;scene.add(dlt);scene.add(dlt.target);const fill=new TH.DirectionalLight(0xdfe9f2,.75);fill.position.set(-8,6,-7);scene.add(fill);scene.add(new TH.AmbientLight(0xffffff,.25));
  const labels=[],walls=[],pick=[];let selG=null;let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9,Hmax=0;
- const bmOn=BM_ON, bmModel=(typeof dsBazisLoad==='function')?dsBazisLoad():null;
- const R=(bmOn&&bmModel&&Array.isArray(bmModel.objects)&&bmModel.objects.length)?[]:rooms.map((r,ri)=>{const p=r.p,{pts}=plan(p),n=p.walls.length,open=isOpen(p),cp=open?pts:pts.slice(0,n),th=(num(p.thick)||150)*s;
+ const R=rooms.map((r,ri)=>{const p=r.p,{pts}=plan(p),n=p.walls.length,open=isOpen(p),cp=open?pts:pts.slice(0,n),th=(num(p.thick)||150)*s;
   let cx=0,cz=0;cp.forEach(q=>{cx+=q[0];cz+=q[1];});cx/=cp.length;cz/=cp.length;
   const rot=(r.rot||0)*Math.PI/180,c=Math.cos(rot),sn=Math.sin(rot),ox=r.x||0,oz=r.z||0;
   const gx=ox+cx-(cx*c-cz*sn),gz=oz+cz-(cx*sn+cz*c);
@@ -1259,18 +1215,6 @@ function start3D(el,list){
    const wlb=makeLabel(`${i+1}: ${w.name} — ${L}`);wlb.position.set(L*s/2,.08,.25);g.add(wlb);labels.push(wlb);
    walls.push({key,p,wi:i,g,L,H,mat,items,wl,wlb,C,N,wlbOn:rooms.length===1});});});
  const rl=R.map(o=>{if(rooms.length<2)return null;const sp=makeLabel(o.p.name||('Комната '+(o.ri+1)));sp.position.set(o.cx*s,.12,.02);sp.scale.multiplyScalar(3.2);o.g.add(sp);labels.push(sp);return sp;}).filter(Boolean);
- if(bmOn&&bmModel&&Array.isArray(bmModel.objects)&&bmModel.objects.length){
-  const bmat=new TH.MeshStandardMaterial({color:0xc9a36b,roughness:.72,metalness:.05});
-  const bmats={},bcol=m=>{const k=String(m||'');if(bmats[k])return bmats[k];let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))%360;
-   const c=new TH.Color().setHSL(h/360,.22,.56);bmats[k]=new TH.MeshStandardMaterial({color:c,roughness:.68,metalness:.05});return bmats[k];};
-  bmModel.objects.forEach(o=>{const mn=o.min,mx=o.max;if(!mn||!mx)return;
-   const sx=(mx[0]-mn[0])*s,sy=(mx[1]-mn[1])*s,sz=(mx[2]-mn[2])*s;if(sx<=0||sy<=0||sz<=0)return;
-   const m=new TH.Mesh(new TH.BoxGeometry(Math.max(sx,.002),Math.max(sy,.002),Math.max(sz,.002)),bcol(o.mat));
-   m.position.set((mn[0]+mx[0])/2*s,(mn[1]+mx[1])/2*s,(mn[2]+mx[2])/2*s);m.castShadow=true;m.receiveShadow=true;
-   try{const eg=new TH.LineSegments(new TH.EdgesGeometry(m.geometry),new TH.LineBasicMaterial({color:0x3a2f22,transparent:true,opacity:.35}));m.add(eg);}catch(e2){}
-   scene.add(m);
-   X0=Math.min(X0,mn[0]*s);X1=Math.max(X1,mx[0]*s);Z0=Math.min(Z0,mn[2]*s);Z1=Math.max(Z1,mx[2]*s);Hmax=Math.max(Hmax,mx[1]);});
- }
  // мебель из «Дизайнера»
  let furnGroups={},pickDs=[];
  const mm=v=>v*s;
@@ -1341,7 +1285,7 @@ function start3D(el,list){
  const opAll=open=>Object.values(furnGroups).forEach(g=>(g.userData.openables||[]).forEach(pv=>setOpen(pv,open)));
  const anyOpen=()=>Object.values(furnGroups).some(g=>(g.userData.openables||[]).some(pv=>pv.userData.isOpen));
  try{
-  const fitems=(!bmOn&&typeof DS!=='undefined'&&DS&&Array.isArray(DS.items))?DS.items:[];
+  const fitems=(typeof DS!=='undefined'&&DS&&Array.isArray(DS.items))?DS.items:[];
   if(fitems.length)fitems.forEach(addFurn);
  }catch(e){}
  const dsItem=id=>{try{return DS.items.find(x=>x.id===id)||null;}catch(e){return null;}};
@@ -1476,40 +1420,7 @@ function closeModal(){$('#modal').classList.add('hidden');$('#modal').innerHTML=
 
 /* ---------- импорт / экспорт ---------- */
 function exportJSON(){flush();dl(`zamer-${(P.name||'room').replace(/[\\/:*?"<>|]+/g,'_')}.json`,JSON.stringify(P),'application/json');}
-// Файл для скрипта «Замер в Базис»: без фото (маленький — переслать себе в Telegram/почту), русские буквы — \uXXXX (Базис прочитает в любой кодировке)
-async function exportBazis(){await flush();
- const roomOf=p=>({
-  id:p.id,
-  object:{name:p.name,address:p.address,type:p.type,typeName:RT[p.type],height:p.height,roomName:p.roomName,thickness:p.thick},
-  placement:{x:Math.round(p.aptX||0),z:Math.round(p.aptZ||0),rot:p.aptRot||0},
-  walls:p.walls.map((w,i)=>({
-   id:i+1,name:w.name,length:wallL(w),height:wallH(p,w),angle:w.angle,
-   measurements:{length:w.len3,height:w.h3},
-   items:w.items.filter(placed).map(it=>({type:it.type,name:T[it.type].n,side:it.side,fromRight:!!it.fromRight,x:it.x,y:it.y,w:it.w,h:it.h,d:it.d,width:it.w,height:it.h,depth:it.d,count:it.count||1,ex:it.ex||{},sizes3:it.w3?{width:it.w3,height:it.h3}:null,note:it.note||''}))
-  })),
-  notes:p.note||''
- });
- const okRoom=p=>!!(p&&p.id&&p.walls&&p.walls.length>=3&&p.walls.every(w=>wallL(w)));
- const rooms=[],add=p=>{if(okRoom(p)&&!rooms.some(r=>r.id===p.id))rooms.push(roomOf(p));};
- add(P);
- try{(await DB.all()).forEach(add);}catch(e){}
- const payload={
-  format:'MebelKod/BazisBridge/1.0',
-  revision:'1.1',
-  generatedAt:new Date().toISOString(),
-  source:'МЕБЕЛЬНЫЙ КОД — замер помещения',
-  units:'mm',
-  name:P.name,address:P.address,date:P.date||'',type:P.type,typeName:RT[P.type],height:P.height,thick:P.thick,roomName:P.roomName,
-  object:{name:P.name,address:P.address,type:P.type,typeName:RT[P.type],height:P.height,roomName:P.roomName,thickness:P.thick},
-  walls:roomOf(P).walls,
-  notes:P.note||'',
-  apartment:{rooms,positions:rooms.map(r=>({roomId:r.id,name:r.object.name,x:r.placement.x,z:r.placement.z,rot:r.placement.rot}))}
- };
- const data=JSON.stringify(payload,null,2);
- const name=`mebelkod-export.json`;
- try{const f=new File([data],name,{type:'application/json'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});window.__lastExport=data;return;}}catch(e){}
- window.__lastExport=data;dl(name,data,'application/json');}
-function importFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const raw=JSON.parse(await inp.files[0].text());if(raw&&raw.format&&String(raw.format).indexOf('MebelKod/BazisBridge')===0)throw 2;const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.some(p=>!p||!Array.isArray(p.walls)))throw 0;let last=null;for(const p of list){migrate(p);p.id=p.id||uid();await DB.put(p);last=p;}P=last;view='obj';cw=0;render();}catch(e){alert(e===2?'Это файл выгрузки в Базис. Для переноса используйте «Файл замера (.json)»':'Это не файл замера');}};inp.click();}
+function importFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const raw=JSON.parse(await inp.files[0].text());const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.some(p=>!p||!Array.isArray(p.walls)))throw 0;let last=null;for(const p of list){migrate(p);p.id=p.id||uid();await DB.put(p);last=p;}P=last;view='obj';cw=0;render();}catch(e){alert('Это не файл замера');}};inp.click();}
 
 /* ---------- события ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
@@ -1524,11 +1435,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'ds-del':dsDelete();break;
  case 'ds-fit':DS_FIT=true;dsDraw();break;
  case 'ds-spec':dsSpec();break;
- case 'ds-bazis':{const f=document.querySelector('#dsBazisFile');if(f)f.click();break;}
- case 'ds-bazis-open':dsBazisOpen();break;
- case 'ds-catalog':dsCatalogOpen();break;
- case 'ds-cat-add':{const i=+(d.i||0),m=window.__catView&&window.__catView[i];if(m){closeModal();dsAddModule(m);}break;}
- case 'ds-bazis-csv':dsBazisCsv();break;
  case 'ds-spec-csv':dsSpecCsv();break;
  case 'apt-separate':aptSeparate();break;
  case 'droom':{if(!P||d.id===P.id)break;const q=APT_LIST.find(x=>x.id===d.id)||(await DB.all()).find(x=>x.id===d.id);if(!q)break;await flush();migrate(q);P=q;cw=0;view='draw';render();break;}
@@ -1542,7 +1448,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'pdel':if(confirm('Удалить этот замер безвозвратно?')){await DB.del(d.id);render();}break;
  case 'import':importFile();break;
  case 'export':exportJSON();break;
- case 'bazis':exportBazis();break;
  case 'print':window.print();break;
  case 'view':view=d.v;render();scrollTo(0,0);break;
  case 'goto':view=d.v;if(d.w!==undefined&&d.w!=='')cw=+d.w;selId=null;render();scrollTo(0,0);break;
@@ -1575,7 +1480,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  }});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='lbl'&&R3){R3.labels.forEach(l=>l.visible=el.checked);return;}
- if(el.id==='bm'){BM_ON=el.checked;if(view==='d3')render3D();return;}
  if(el.dataset.n!==undefined&&newP){newP[el.dataset.n]=el.value;return;}
  if(el.dataset.k&&P){setPath(P,el.dataset.k,el.type==='number'?num(el.value):el.type==='checkbox'?el.checked:el.value);save();
   const m=el.dataset.k.match(/^walls\.(\d+)\.(len3|h3)\./);if(m){const w=P.walls[+m[1]];w.length=minF(w.len3);w.height=minF(w.h3);const r=$('#wres');if(r)r.innerHTML=wallRes(w);}
