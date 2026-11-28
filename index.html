@@ -952,11 +952,33 @@ function dsDraw(){
    if(it.wall){ctx.setLineDash([5,3]);ctx.fillStyle=sel?'rgba(111,211,180,.22)':'rgba(111,211,180,.08)';ctx.strokeStyle=sel?'#7fe3c3':'#5aa892';}
    else{ctx.setLineDash([]);ctx.fillStyle=sel?'rgba(227,180,95,.35)':'rgba(227,180,95,.16)';ctx.strokeStyle=sel?'#f4d79f':'#c89544';}
    ctx.lineWidth=sel?2.5:1.4;ctx.fill();ctx.stroke();ctx.setLineDash([]);});
+   // перед модуля: линия фасада и стрелка наружу
+   {const cell=dsCells(it)[0];
+    if(cell){const zf=cell[1]+cell[3],X0=cell[0],X1=cell[0]+cell[2];
+     const A=dsScreen(it.x+X0*c2-zf*s2,it.z+X0*s2+zf*c2),B=dsScreen(it.x+X1*c2-zf*s2,it.z+X1*s2+zf*c2);
+     const fc=sel?'#7fe3c3':'#5fd0dd',zb=zf-45;
+     const band=[[X0,zb],[X1,zb],[X1,zf],[X0,zf]].map(([x,z])=>dsScreen(it.x+x*c2-z*s2,it.z+x*s2+z*c2));
+     ctx.beginPath();band.forEach((q,k)=>k?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();
+     ctx.fillStyle=sel?'rgba(95,208,221,.45)':'rgba(95,208,221,.28)';ctx.fill();
+     ctx.strokeStyle=fc;ctx.lineWidth=sel?3.2:2.2;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+     const mxp=(A.x+B.x)/2,myp=(A.y+B.y)/2,dx=-s2,dy=c2,ln=Math.max(8,Math.min(18,140*DS_VIEW.scale));
+     ctx.beginPath();ctx.moveTo(mxp,myp);ctx.lineTo(mxp+dx*ln,myp+dy*ln);ctx.stroke();
+     const tx=mxp+dx*ln,ty=myp+dy*ln;
+     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-dx*7-dy*5,ty-dy*7+dx*5);ctx.lineTo(tx-dx*7+dy*5,ty-dy*7-dx*5);ctx.closePath();ctx.fillStyle=fc;ctx.fill();
+     // створки: дуги открывания у выбранного модуля
+     if(sel){const dr=it.door||'',R=Math.min(cell[2]*(dr==='две'?.5:.9),700),zf2=zf;
+      const arc=(hx,dir)=>{ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(127,227,195,.8)';ctx.lineWidth=1.2;ctx.beginPath();
+       for(let k=0;k<=14;k++){const t=k/14*Math.PI/2,lx=hx+dir*R*Math.cos(t),lz=zf2+R*Math.sin(t);
+        const q=dsScreen(it.x+lx*c2-lz*s2,it.z+lx*s2+lz*c2);k?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);}
+       ctx.stroke();ctx.setLineDash([]);};
+      if(dr==='две'){arc(cell[0],1);arc(cell[0]+cell[2],-1);}
+      else if(dr==='левая')arc(cell[0],1);
+      else if(dr==='правая')arc(cell[0]+cell[2],-1);}
+    }}
   const bb=dsBBox(it),mx=(bb.minX+bb.maxX)/2,mz=(bb.minZ+bb.maxZ)/2,cp=dsScreen(it.x+mx*c2-mz*s2,it.z+mx*s2+mz*c2);
   ctx.fillStyle='#f2e6cf';ctx.font='10.5px system-ui';ctx.textAlign='center';
   ctx.fillText(it.n,cp.x,cp.y-1);ctx.fillText(Math.round(it.w)+'×'+Math.round(it.d)+(it.w2?'+'+Math.round(it.w2):''),cp.x,cp.y+12);
-  if(sel&&it.hUp)ctx.fillText('верх '+Math.round(it.wUp||it.w)+'×'+Math.round(it.dUp||350)+' от пола '+Math.round(it.yUp||1450),cp.x,cp.y+24);
-  if(sel&&it.fas)ctx.fillText('фартук: '+it.fas+' '+(it.hFas||600),cp.x,cp.y+36);});
+});
  const selIt=DS.items.find(x=>x.id===DS_SEL);
  if(selIt){const off=dsOffsets(selIt);
   if(off){const b=off.b,wb=dsWorldBox(selIt),L=wb.minX,R=wb.maxX,T=wb.minZ,B=wb.maxZ,mx=(L+R)/2,mz=(T+B)/2;
