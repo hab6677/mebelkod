@@ -800,9 +800,23 @@ function start3D(el,list){
    const items=new TH.Group();g.add(items);
    w.items.forEach((it,ii)=>{if(!placed(it))return;const tt=T[it.type],q=geom(it,L,H),col=new TH.Color(tt.col),before=items.children.length;
     if(tt.open){const hp=new TH.Mesh(new TH.PlaneGeometry(q.w*s,q.h*s),new TH.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:TH.DoubleSide}));hp.position.set(q.cx*s,q.cy*s,.004);items.add(hp);
-     if(it.type==='window'||it.type==='balcony'){const gl=new TH.Mesh(new TH.PlaneGeometry(q.w*s,q.h*s),new TH.MeshLambertMaterial({color:0xa9d6f0,roughness:.08,metalness:.1,transparent:true,opacity:.42,side:TH.DoubleSide}));gl.position.set(q.cx*s,q.cy*s,-o.th/2);items.add(gl);
-      const sill=num(it.ex&&it.ex.sill);if(sill&&it.type==='window'){const sm=new TH.Mesh(new TH.BoxGeometry(q.w*s+.08,.03,sill*s),new TH.MeshLambertMaterial({color:0xffffff}));sm.position.set(q.cx*s,q.y0*s-.015,sill*s/2-o.th/2);items.add(sm);}}
-     else if(it.type==='door'){const dm=new TH.Mesh(new TH.BoxGeometry(q.w*s,q.h*s,.04),new TH.MeshLambertMaterial({color:0xb07a46}));dm.position.set(q.cx*s,q.cy*s,-o.th/2);items.add(dm);}
+     const fm=new TH.MeshStandardMaterial({color:0xf7f5ef,roughness:.6,metalness:.05}),z0=-o.th/2,bar=(bw,bh,bd,bx,by,bz)=>{const m=new TH.Mesh(new TH.BoxGeometry(bw*s,bh*s,bd),fm);m.position.set(bx*s,by*s,bz);m.castShadow=true;items.add(m);};
+     if(it.type==='window'||it.type==='balcony'){
+      bar(q.w,55,o.th*.72,q.cx,q.y0+27.5,z0);bar(q.w,55,o.th*.72,q.cx,q.y0+q.h-27.5,z0);
+      bar(55,q.h,o.th*.72,q.x0+27.5,q.cy,z0);bar(55,q.h,o.th*.72,q.x0+q.w-27.5,q.cy,z0);
+      if(q.w>900)bar(50,q.h,o.th*.6,q.cx,q.cy,z0);
+      if(q.h>1400)bar(q.w,50,o.th*.6,q.cx,q.y0+q.h*.55,z0);
+      const gl=new TH.Mesh(new TH.PlaneGeometry(Math.max(.1,q.w*s-.1),Math.max(.1,q.h*s-.1)),new TH.MeshStandardMaterial({color:0xbfe0f2,roughness:.05,metalness:.15,transparent:true,opacity:.38,side:TH.DoubleSide}));
+      gl.position.set(q.cx*s,q.cy*s,z0);items.add(gl);
+      if(it.type==='window'){const sl=Math.max(num(it.ex&&it.ex.sill)||0,180),sm=new TH.Mesh(new TH.BoxGeometry((q.w+120)*s,.035,sl*s),new TH.MeshStandardMaterial({color:0xfaf8f4,roughness:.55}));
+       sm.position.set(q.cx*s,q.y0*s-.02,sl*s/2-.02);sm.castShadow=true;items.add(sm);}}
+     else if(it.type==='door'){
+      bar(q.w,50,o.th*.72,q.cx,q.y0+25,z0);bar(q.w,50,o.th*.72,q.cx,q.y0+q.h-25,z0);
+      bar(50,q.h,o.th*.72,q.x0+25,q.cy,z0);bar(50,q.h,o.th*.72,q.x0+q.w-25,q.cy,z0);
+      const lw=Math.max(200,q.w-80),lh=Math.max(200,q.h-60),dm=new TH.Mesh(new TH.BoxGeometry(lw*s,lh*s,.04),new TH.MeshStandardMaterial({color:0xb8834e,roughness:.72,metalness:0}));
+      dm.position.set(q.cx*s,(q.y0+40+lh/2)*s,z0);dm.castShadow=true;items.add(dm);
+      const hnd=new TH.Mesh(new TH.CylinderGeometry(.012,.012,.09,12),new TH.MeshStandardMaterial({color:0xcdc6b8,roughness:.35,metalness:.7}));
+      hnd.rotation.x=Math.PI/2;hnd.position.set((q.fromRight?q.x0+110:q.x0+q.w-110)*s,(q.y0+q.h*.45)*s,z0+.06);items.add(hnd);}
      const fr=[[q.x0,q.y0],[q.x0+q.w,q.y0],[q.x0+q.w,q.y0+q.h],[q.x0,q.y0+q.h],[q.x0,q.y0]].map(v=>new TH.Vector3(v[0]*s,v[1]*s,.002));items.add(new TH.Line(new TH.BufferGeometry().setFromPoints(fr),new TH.LineBasicMaterial({color:0x334155})));}
     else{const dd=Math.max(num(it.d)||0,it.type==='apron'?3:15)*s,mt=new TH.MeshLambertMaterial({color:col,transparent:it.type==='apron'||it.type==='niche',opacity:it.type==='apron'?.75:it.type==='niche'?.5:1});
      if(tt.pt){for(let k=0;k<q.cnt;k++){const cyl=new TH.CylinderGeometry(q.u*s/2,q.u*s/2,dd,20);cyl.rotateX(Math.PI/2);const m=new TH.Mesh(cyl,mt);m.position.set((q.x0+q.u*(k+.5))*s,q.cy*s,dd/2);items.add(m);}}
