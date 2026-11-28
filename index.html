@@ -835,7 +835,46 @@ const DS_BODY=[{n:'Светлый',c:'#efe8da'},{n:'Белый',c:'#f6f4ef'},{n:
 const DS_SINK=[{n:'Мойка накладная',w:600,d:500,h:30,y0:850},{n:'Мойка врезная',w:600,d:450,h:20,y0:850},{n:'Смеситель',w:60,d:60,h:300,y0:880}];
 const DS_DEC=[{n:'Карниз',w:2400,d:100,h:60,y0:2150},{n:'Багет',w:2400,d:60,h:40,y0:2100},{n:'Добор',w:2400,d:100,h:720},{n:'Плинтус',w:2400,d:20,h:80}];
 let D3_TAB='mod',D3_Q='',D3_CAT='';
-function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}}
+const DS_MAT=[
+ {id:'body_light',n:'ЛДСП Светлый',type:'ЛДСП',c:'#efe8da',t:16,price:0},
+ {id:'body_white',n:'ЛДСП Белый',type:'ЛДСП',c:'#f6f4ef',t:16,price:0},
+ {id:'body_graphite',n:'ЛДСП Графит',type:'ЛДСП',c:'#5b6166',t:16,price:0},
+ {id:'fac_dub',n:'Фасад Дуб',type:'ЛДСП',c:'#c9a36b',t:16,price:0},
+ {id:'fac_white',n:'Фасад Белый',type:'МДФ',c:'#ece8df',t:16,price:0},
+ {id:'fac_cream',n:'Фасад Крем',type:'МДФ',c:'#d9c9a8',t:16,price:0},
+ {id:'fac_graphite',n:'Фасад Графит',type:'МДФ',c:'#5b6166',t:16,price:0},
+ {id:'fac_olive',n:'Фасад Олива',type:'МДФ',c:'#8a9464',t:16,price:0},
+ {id:'fac_blue',n:'Фасад Синий',type:'МДФ',c:'#6f8796',t:16,price:0},
+ {id:'fac_walnut',n:'Фасад Орех',type:'МДФ',c:'#8a6a4a',t:16,price:0},
+ {id:'fac_anthracite',n:'Фасад Антрацит',type:'МДФ',c:'#33383c',t:16,price:0},
+ {id:'back_hdf',n:'ХДФ Белый',type:'ХДФ',c:'#e8e2d6',t:3,price:0},
+ {id:'top_38',n:'Столешница ЛДСП 38',type:'ЛДСП',c:'#d9d2c4',t:38,price:0},
+ {id:'pvc_dub',n:'Кромка ПВХ Дуб',type:'ПВХ',c:'#8a6a4a',t:1,price:0},
+ {id:'pvc_white',n:'Кромка ПВХ Белая',type:'ПВХ',c:'#d8d2c6',t:1,price:0},
+ {id:'pvc_graphite',n:'Кромка ПВХ Графит',type:'ПВХ',c:'#3f4548',t:1,price:0},
+ {id:'abs_black',n:'Кромка ABS Чёрная',type:'ABS',c:'#1f2325',t:1,price:0}
+];
+const DS_PRICE={ldsp_m2:0,pvc_m:0,facade_m2:0,work_m2:0,hinge:0,slide:0,lift:0,leg:0,handle:0};
+const DS_DEF={t:16,ft:16,bt:3,tt:38,edge:'pvc_dub',base:{h:100,inset:60,type:'plinth'}};
+function dsMat(id){return DS_MAT.find(m=>m.id===id)||null;}
+function dsMatColor(kind,it){const m=dsMat(it.mat&&it.mat[kind]);return (m&&m.c)||'#cccccc';}
+function dsNorm(it){
+ const st=DS.settings||DS_DEF;
+ if(!it.mat){
+  const f=DS_MAT.find(m=>m.c===it.fc),b=DS_MAT.find(m=>m.c===it.bc);
+  it.mat={body:(b&&b.id)||'body_light',facade:(f&&f.id)||'fac_dub',back:'back_hdf',top:'top_38',edge:st.edge||'pvc_dub'};
+ }
+ if(it.t==null)it.t=st.t; if(it.ft==null)it.ft=st.ft; if(it.bt==null)it.bt=st.bt; if(it.tt==null)it.tt=st.tt;
+ if(!it.base)it.base={type:st.base.type||'plinth',h:st.base.h,inset:st.base.inset};
+ if(!it.handle)it.handle={type:'bar128',mat:'chrome',pos:'auto'};
+ if(!it.mill)it.mill={type:'none',w:8,d:8};
+ if(!it.legs)it.legs={type:'plastic',h:150,corners:[1,1,1,1]};
+ if(!Array.isArray(it.hinges))it.hinges=[];
+ if(!Array.isArray(it.fit))it.fit=[];
+ return it;
+}
+function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}
+ DS.settings=Object.assign({},DS_DEF,DS.settings||{});DS.settings.base=Object.assign({},DS_DEF.base,DS.settings.base||{});DS.items.forEach(dsNorm);}
 function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}dsHistSoon();}
 let DS_H=[],DS_HI=-1,DS_HT=0;
 function dsHistNow(){const cur=JSON.stringify(DS);if(DS_H[DS_HI]===cur)return;DS_H=DS_H.slice(0,DS_HI+1);DS_H.push(cur);DS_HI=DS_H.length-1;if(DS_H.length>100){DS_H.shift();DS_HI--;}}
@@ -854,47 +893,50 @@ function dsWorldBox(it){const r=(it.rot||0)*Math.PI/180,c=Math.cos(r),sn=Math.si
  dsCells(it).forEach(cell=>{[[cell[0],cell[1]],[cell[0]+cell[2],cell[1]],[cell[0]+cell[2],cell[1]+cell[3]],[cell[0],cell[1]+cell[3]]].forEach(([x,z])=>{const wx=it.x+x*c-z*sn,wz=it.z+x*sn+z*c;mnx=Math.min(mnx,wx);mxx=Math.max(mxx,wx);mnz=Math.min(mnz,wz);mxz=Math.max(mxz,wz);});});
  return{minX:mnx,maxX:mxx,minZ:mnz,maxZ:mxz};}
 function dsParts(it){
- const T=16,back=3,gap=2,out=[];
+ const T=Math.max(8,it.t||16),BT=Math.max(1,it.bt||3),FT=Math.max(8,it.ft||16),TT=Math.max(10,it.tt||38),out=[];
+ const edgeN=(dsMat(it.mat&&it.mat.edge)||{n:'ПВХ'}).n;
+ const edgeS=s=>s&&s!=='—'?s+' · '+edgeN:s;
+ const FM=(dsMat(it.mat&&it.mat.facade)||{}).n||('ЛДСП '+FT);
  const nm=(it.n||'').toLowerCase();
  const isCase=/шкаф|кухня|модуль|тумба|комод|стеллаж|пенал|остров|стойка|ярус|антресоль|прихож/.test(nm)&&!/холодильник|духов|свч|микровол|плита|мойка|стиральн|посудомоеч/.test(nm);
  const isApron=/фартук/.test(nm),isBed=/кровать/.test(nm),isTable=/стол/.test(nm),isSofa=/диван|кресло|пуф/.test(nm),isTop=/столешниц/.test(nm),isBase=/цоколь/.test(nm);
  const caseParts=(w,d,h,suf,door)=>{
   const P=[],tr=Math.max(1,Math.floor((h-2*T-80)/350));
-  P.push({n:'Боковина'+(suf||''),w:h,h:d,q:2,m:'ЛДСП 16',e:'передняя'});
-  P.push({n:'Дно'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП 16',e:'передняя'});
-  P.push({n:'Верх'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП 16',e:'передняя'});
-  P.push({n:'Полка'+(suf||''),w:Math.max(50,w-2*T),h:Math.max(50,d-20),q:tr,m:'ЛДСП 16',e:'передняя'});
-  P.push({n:'Задняя стенка'+(suf||''),w:w,h:h,q:1,m:'ХДФ 3',e:'—'});
+  P.push({n:'Боковина'+(suf||''),w:h,h:d,q:2,m:'ЛДСП '+T,e:edgeS('передняя')});
+  P.push({n:'Дно'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП '+T,e:edgeS('передняя')});
+  P.push({n:'Верх'+(suf||''),w:Math.max(50,w-2*T),h:d,q:1,m:'ЛДСП '+T,e:edgeS('передняя')});
+  P.push({n:'Полка'+(suf||''),w:Math.max(50,w-2*T),h:Math.max(50,d-20),q:tr,m:'ЛДСП '+T,e:edgeS('передняя')});
+  P.push({n:'Задняя стенка'+(suf||''),w:w,h:h,q:1,m:'ХДФ '+BT,e:'—'});
   const dr=door===undefined?'две':door;
   if(dr&&dr!=='нет'){
-   if(dr==='две'){const half=Math.max(50,(w-4)/2-2);P.push({n:'Фасад левый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});P.push({n:'Фасад правый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});}
-   else P.push({n:'Фасад ('+dr+')'+(suf||''),w:Math.max(50,w-4),h:Math.max(50,h-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
+   if(dr==='две'){const half=Math.max(50,(w-4)/2-2);P.push({n:'Фасад левый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:FM,e:edgeS('4 стороны')});P.push({n:'Фасад правый'+(suf||''),w:half,h:Math.max(50,h-4),q:1,m:FM,e:edgeS('4 стороны')});}
+   else P.push({n:'Фасад ('+dr+')'+(suf||''),w:Math.max(50,w-4),h:Math.max(50,h-4),q:1,m:FM,e:edgeS('4 стороны')});
   }
   return P;
  };
- if(isApron){out.push({n:'Фартук',w:it.w,h:it.h,q:1,m:'Материал фартука',e:'4 стороны'});}
- else if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 38',e:'4 стороны'});}
- else if(isBase){out.push({n:'Цоколь',w:it.w,h:it.h,q:1,m:'ЛДСП 16',e:'верх'});}
+ if(isApron){out.push({n:'Фартук',w:it.w,h:it.h,q:1,m:'Материал фартука',e:edgeS('4 стороны')});}
+ else if(isTop){out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП '+TT,e:edgeS('4 стороны')});}
+ else if(isBase){out.push({n:'Цоколь',w:it.w,h:it.h,q:1,m:'ЛДСП '+T,e:edgeS('верх')});}
  else if(isCase){
   const dm=(it.drawers?[null,it.drawers]:nm.match(/ящиками\s*(\d)/));
   if(it.w2){const w1=it.w,w2=Math.max(200,it.w2-it.d);out.push(...caseParts(w1,it.d,it.h,''));out.push(...caseParts(w2,it.d,it.h,' (2-я сторона)',it.door));}
   else out.push(...caseParts(it.w,it.d,it.h,'',it.door));
   if(dm&&!it.w2){const N=Math.min(6,+dm[1]),fh=(it.h-2*T)/N;
    for(let i=0;i<out.length;i++)if(/^Фасад/.test(out[i].n)){out.splice(i,1);break;}
-   for(let i=0;i<N;i++)out.push({n:'Фасад ящика '+(i+1),w:it.w-4,h:Math.round(fh-4),q:1,m:'ЛДСП 16',e:'4 стороны'});
-   out.push({n:'Корпус ящика',w:Math.max(150,it.w-2*T-26),h:Math.max(100,Math.round(fh-60)),q:N,m:'ЛДСП 16',e:'верх'});
-   out.push({n:'Дно ящика',w:Math.max(150,it.w-2*T-30),h:Math.max(100,Math.round(fh-64)),q:N,m:'ХДФ 3',e:'—'});}
+   for(let i=0;i<N;i++)out.push({n:'Фасад ящика '+(i+1),w:it.w-4,h:Math.round(fh-4),q:1,m:FM,e:edgeS('4 стороны')});
+   out.push({n:'Корпус ящика',w:Math.max(150,it.w-2*T-26),h:Math.max(100,Math.round(fh-60)),q:N,m:'ЛДСП '+T,e:edgeS('верх')});
+   out.push({n:'Дно ящика',w:Math.max(150,it.w-2*T-30),h:Math.max(100,Math.round(fh-64)),q:N,m:'ХДФ '+BT,e:'—'});}
  } else if(isBed){
-  out.push({n:'Изголовье',w:it.w,h:Math.max(300,it.h),q:1,m:'ЛДСП 16',e:'4 стороны'});
-  out.push({n:'Царга',w:it.d,h:Math.max(150,it.h-100),q:2,m:'ЛДСП 16',e:'верх'});
-  out.push({n:'Основание',w:it.w,h:it.d,q:1,m:'ЛДСП 16',e:'—'});
+  out.push({n:'Изголовье',w:it.w,h:Math.max(300,it.h),q:1,m:'ЛДСП '+T,e:edgeS('4 стороны')});
+  out.push({n:'Царга',w:it.d,h:Math.max(150,it.h-100),q:2,m:'ЛДСП '+T,e:edgeS('верх')});
+  out.push({n:'Основание',w:it.w,h:it.d,q:1,m:'ЛДСП '+T,e:'—'});
  } else if(isTable){
-  out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП 16',e:'4 стороны'});
-  out.push({n:'Ножка',w:Math.max(40,it.h),h:Math.max(40,it.h),q:4,m:'ЛДСП 16',e:'—'});
+  out.push({n:'Столешница',w:it.w,h:it.d,q:1,m:'ЛДСП '+T,e:edgeS('4 стороны')});
+  out.push({n:'Ножка',w:Math.max(40,it.h),h:Math.max(40,it.h),q:4,m:'ЛДСП '+T,e:'—'});
  } else if(isSofa){
-  out.push({n:'Основание',w:it.w,h:it.d,q:1,m:'ЛДСП 16',e:'—'});
-  out.push({n:'Спинка',w:it.w,h:Math.max(200,(it.h||800)*0.5),q:1,m:'ЛДСП 16',e:'4 стороны'});
-  out.push({n:'Царга',w:it.d,h:Math.max(120,(it.h||800)*0.35),q:2,m:'ЛДСП 16',e:'верх'});
+  out.push({n:'Основание',w:it.w,h:it.d,q:1,m:'ЛДСП '+T,e:'—'});
+  out.push({n:'Спинка',w:it.w,h:Math.max(200,(it.h||800)*0.5),q:1,m:'ЛДСП '+T,e:edgeS('4 стороны')});
+  out.push({n:'Царга',w:it.d,h:Math.max(120,(it.h||800)*0.35),q:2,m:'ЛДСП '+T,e:edgeS('верх')});
  } else return [];
  return out;
 }
@@ -1116,7 +1158,7 @@ function dsNewItem(m){
  if(m.w2)it.w2=m.w2; if(m.hUp){it.hUp=m.hUp;it.dUp=m.dUp||350;it.wUp=m.w;it.yUp=1450;} if(m.hAnt)it.hAnt=m.hAnt; if(m.drawers)it.drawers=m.drawers;
  if(/Модуль|Шкаф|Тумба|Комод|Пенал|Ярус|Антресоль|Стеллаж|Остров|Стойка|Прихож/.test(m.n))it.door='две';
  if(/^(Модуль|Верхний ярус)/.test(m.n)){it.fas='плитка';it.hFas=600;}
- return it;}
+ return dsNorm(it);}
 function dsAddModule(m){if(!m)return;const it=dsNewItem(m);
  const c=document.querySelector('#dsCanvas'),r=c?c.getBoundingClientRect():{width:800,height:600},k=DS.items.length%6;
  const w=dsWorld(r.width/2,r.height/2);
@@ -1185,12 +1227,24 @@ function d3PaneRender(){
   pane.innerHTML=`<p class="hint">${it?('Фасад: '+esc(it.n)):'Выберите модуль — цвет применится к нему.'}</p><div class="d3cards">${DS_FAC.map(f=>`<button class="d3card ${it&&it.fc===f.c?'on':''}" data-act="d3-mat" data-c="${f.c}"><i style="background:${f.c}"></i>${f.n}</button>`).join('')}</div><p class="hint">Корпус</p><div class="d3cards">${DS_BODY.map(b=>`<button class="d3card ${it&&it.bc===b.c?'on':''}" data-act="d3-body" data-c="${b.c}"><i style="background:${b.c}"></i>${b.n}</button>`).join('')}</div>${it?'<button class="sm" data-act="d3-mat-all">Фасад всем модулям</button>':''}`;
   return;
  }
+ if(D3_TAB==='set'){
+  const st=DS.settings,eds=DS_MAT.filter(m=>m.type==='ПВХ'||m.type==='ABS');
+  pane.innerHTML=`<p class="hint">Значения по умолчанию для новых модулей.</p>
+   <div class="d3g" style="grid-template-columns:1fr 1fr"><label>Корпус, мм<input id="stT" type="number" value="${st.t}"></label><label>Фасад, мм<input id="stFT" type="number" value="${st.ft}"></label><label>Задняя, мм<input id="stBT" type="number" value="${st.bt}"></label><label>Столешница, мм<input id="stTT" type="number" value="${st.tt}"></label><label>Цоколь, мм<input id="stBH" type="number" value="${st.base.h}"></label><label>Отступ цоколя<input id="stBI" type="number" value="${st.base.inset}"></label></div>
+   <label class="f"><span>Кромка</span><select id="stE">${eds.map(m=>`<option value="${m.id}" ${st.edge===m.id?'selected':''}>${m.n}</option>`).join('')}</select></label>
+   <button class="sm" data-act="set-apply">Применить ко всем модулям</button>`;
+  const bind=(id,f)=>{const el=pane.querySelector('#'+id);if(el)el.oninput=()=>{const v=+el.value;if(!isFinite(v))return;f(v);dsSave();};};
+  bind('stT',v=>st.t=Math.max(8,v));bind('stFT',v=>st.ft=Math.max(8,v));bind('stBT',v=>st.bt=Math.max(1,v));bind('stTT',v=>st.tt=Math.max(10,v));
+  bind('stBH',v=>st.base.h=Math.max(0,v));bind('stBI',v=>st.base.inset=Math.max(0,v));
+  const se=pane.querySelector('#stE');if(se)se.onchange=()=>{st.edge=se.value;dsSave();};
+  return;
+ }
  const src=D3_TAB==='tech'?DS_LIB.map((m,i)=>({m,i})).filter(x=>x.m.cat==='Техника'):(D3_TAB==='sink'?DS_SINK.map((m,i)=>({m,i})):DS_DEC.map((m,i)=>({m,i})));
  const act=D3_TAB==='tech'?'d3-add':'d3-extra';
  pane.innerHTML='<div class="d3list">'+(src.length?src.map(({m,i})=>`<button data-act="${act}" data-i="${i}" data-set="${D3_TAB}">${esc(m.n)}<small>${m.w}×${m.d}</small></button>`).join(''):'<p class="hint">Пусто</p>')+'</div>';
 }
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div class="d3body"><aside class="d3side"><div class="d3tabs">${[['mod','Модули'],['fit','Фурнитура'],['mat','Материалы'],['tech','Техника'],['sink','Мойки'],['dec','Декор']].map(([k,n])=>`<button data-t="${k}" class="${D3_TAB===k?'on':''}">${n}</button>`).join('')}</div><div id="d3pane" class="d3pane"></div></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить. Слева — вкладки: модули, фурнитура, материалы, техника, мойки, декор.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><button class="sm" data-act="doors">Фасады</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label></div><div class="d3body"><aside class="d3side"><div class="d3tabs">${[['mod','Модули'],['fit','Фурнитура'],['mat','Материалы'],['tech','Техника'],['sink','Мойки'],['dec','Декор'],['set','Параметры']].map(([k,n])=>`<button data-t="${k}" class="${D3_TAB===k?'on':''}">${n}</button>`).join('')}</div><div id="d3pane" class="d3pane"></div></aside><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по фасаду — открыть/закрыть дверцу или выдвинуть ящик. Клик по корпусу — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки), прилипает к стенам и модулям. В панели — Ш/Г/В, цвет фасада. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить. Слева — вкладки: модули, фурнитура, материалы, техника, мойки, декор.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
@@ -1205,7 +1259,7 @@ function grainTex(){if(window.__grain)return window.__grain;const T=THREE,c=docu
   for(let px=0;px<=512;px+=16)x.lineTo(px,y+Math.sin(px*0.02+i)*7+Math.sin(px*0.07+i*2)*2);x.stroke();}
  for(let i=0;i<420;i++){const y=Math.random()*512;x.strokeStyle='rgba(96,74,48,'+(0.04+Math.random()*0.06)+')';x.lineWidth=.7;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(170,y+Math.random()*6-3,340,y+Math.random()*6-3,512,y);x.stroke();}
  for(let i=0;i<160;i++){x.fillStyle='rgba(255,255,255,'+(0.05+Math.random()*0.08)+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1);}
- const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=8;if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;return window.__grain=t;}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,4);t.anisotropy=8;if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;return window.__grain=t;}
 function shadowTex(){if(window.__sh)return window.__sh;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,6,64,64,62);
  gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.6,'rgba(0,0,0,.18)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
  return window.__sh=new THREE.CanvasTexture(c);}
@@ -1308,6 +1362,8 @@ function start3D(el,list){
  const M_HND=new TH.MeshStandardMaterial({color:0xcfc7b8,roughness:.22,metalness:.9});
  const M_IN=std({color:0xa8a196,roughness:.85,metalness:.02,bumpScale:.0012});
  const M_SOLID=std({color:0xc39a63,roughness:.7,metalness:.05});
+ const EMAT={};
+ const emat=c=>EMAT[c]||(EMAT[c]=new TH.MeshStandardMaterial({color:new TH.Color(c),roughness:.5,metalness:.04}));
  const anims=[];
  const animTo=(obj,grp,axis,to,dur)=>{anims.push({obj,grp,axis,from:obj[grp][axis],to,t0:performance.now(),dur:dur||330});};
  const stepAnims=now=>{for(let i=anims.length-1;i>=0;i--){const a=anims[i];let k=Math.min(1,(now-a.t0)/a.dur);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;a.obj[a.grp][a.axis]=a.from+(a.to-a.from)*k;if(k>=1)anims.splice(i,1);}};
@@ -1318,48 +1374,61 @@ function start3D(el,list){
   const g=new TH.Group();g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;g.userData.dsId=it.id;scene.add(g);
   const w=Math.max(100,it.w||600),d=Math.max(60,it.d||600),h=Math.max(50,it.h||720),y0=it.y0||0;
   const mod=/Модуль|Пенал|Шкаф|Тумба|Комод|Ярус|Антресоль|Стеллаж|Остров|Стойка|Прихож/.test(it.n||'');
-  const bmat=it.bc?std({color:new TH.Color(it.bc),roughness:.64,metalness:.03}):M_BODY;
+  const bcol=it.bc||(dsMat(it.mat&&it.mat.body)||{}).c;
+  const bmat=bcol?std({color:new TH.Color(bcol),roughness:.64,metalness:.03}):M_BODY;
+  const fcol=it.fc||(dsMat(it.mat&&it.mat.facade)||{}).c;
+  const fm=fcol?std({color:new TH.Color(fcol),roughness:.5,metalness:.06}):M_FAS;
+  const EM=emat((dsMat(it.mat&&it.mat.edge)||{c:'#8a6a4a'}).c);
   const ops=[];g.userData.openables=ops;
   const box=(m,x0,Y0,z0,x1,Y1,z1)=>{const b=new TH.Mesh(rbox(mm(x1-x0),mm(Y1-Y0),mm(z1-z0)),m);
    b.position.set(mm((x0+x1)/2),mm((Y0+Y1)/2),mm((z0+z1)/2));b.castShadow=true;b.receiveShadow=true;b.userData.dsId=it.id;g.add(b);pickDs.push(b);return b;};
+  const ebox=(x0,Y0,z0,x1,Y1,z1,parent)=>{const b=new TH.Mesh(new TH.BoxGeometry(mm(x1-x0),mm(Y1-Y0),mm(z1-z0)),EM);
+   b.position.set(mm((x0+x1)/2),mm((Y0+Y1)/2),mm((z0+z1)/2));b.userData.dsId=it.id;(parent||g).add(b);return b;};
+  const edgePanel=(parent,cx,cy,cz,pw,ph,dep)=>{const e=1,x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2,z0=cz-dep/2,z1=cz+dep/2;
+   ebox(x0-e,y0,z0,x0,y1,z1,parent);ebox(x1,y0,z0,x1+e,y1,z1,parent);ebox(x0-e,y0-e,z0,x1+e,y0,z1,parent);ebox(x0-e,y1,z0,x1+e,y1+e,z1,parent);};
   if(!mod||it.w2){
    const cells=(it.w2?[[0,0,it.w,it.d],[0,0,it.d,it.w2]]:[[0,0,it.w,it.d]]);
    cells.forEach(cell=>{box(M_SOLID,cell[0],y0,cell[1],cell[0]+cell[2],y0+h,cell[1]+cell[3]);});
   }else{
-   const t=16,z=d-2;
+   const t=Math.max(8,it.t||16),fth=Math.max(8,it.ft||16),bt=Math.max(1,it.bt||3),zin=bt;
    box(bmat,0,y0,0,t,y0+h,d);
    box(bmat,w-t,y0,0,w,y0+h,d);
    box(bmat,t,y0,0,w-t,y0+t,d);
    box(bmat,t,y0+h-t,0,w-t,y0+h,d);
-   box(bmat,t,y0+t,0,w-t,y0+h-t,8);
-   if(h>=880)box(bmat,t,y0+Math.round(h/2)-8,8,w-t,y0+Math.round(h/2)+8,d-20);
-   const fm=it.fc?std({color:new TH.Color(it.fc),roughness:.5,metalness:.06}):M_FAS;
-   const dr=it.door||'две',th=Math.max(20,h-4),zf=d+t/2;
+   box(bmat,t,y0+t,0,w-t,y0+h-t,bt);
+   if(h>=880)box(bmat,t,y0+Math.round(h/2)-8,zin,w-t,y0+Math.round(h/2)+8,d-20);
+   ebox(0,y0,d,t,y0+h,d+1);ebox(w-t,y0,d,w,y0+h,d+1);
+   ebox(t,y0,d,w-t,y0+t,d+1);ebox(t,y0+h-t,d,w-t,y0+h,d+1);
+   if(h>=880)ebox(t,y0+Math.round(h/2)-8,d-20,w-t,y0+Math.round(h/2)+8,d-19);
+   const dr=it.door||'две',th=Math.max(20,h-4),zf=d+fth/2;
    const mkDoor=(x0,width,side)=>{const pv=new TH.Group();
     pv.position.set(mm(side==='left'?x0:x0+width),mm(y0+2+th/2),mm(zf));
     const pw=Math.max(40,width-3);
-    const pan=new TH.Mesh(rbox(mm(pw),mm(th),mm(t)),fm);
+    const pan=new TH.Mesh(rbox(mm(pw),mm(th),mm(fth)),fm);
     pan.position.set(mm(side==='left'?pw/2:-pw/2),0,0);pan.castShadow=true;pan.userData.dsId=it.id;pan.userData.openable=pv;pv.add(pan);pickDs.push(pan);
+    edgePanel(pv,(side==='left'?pw/2:-pw/2),0,0,pw,th,fth);
     const hd=new TH.Mesh(new TH.BoxGeometry(mm(16),mm(120),mm(16)),M_HND);
-    hd.position.set(mm(side==='left'?pw-45:-(pw-45)),0,mm(t/2+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
+    hd.position.set(mm(side==='left'?pw-45:-(pw-45)),0,mm(fth/2+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
     pv.userData.door={axis:'y',open:side==='left'?-1.9:1.9};pv.userData.isOpen=false;g.add(pv);ops.push(pv);};
    if(it.drawers){
     const N=Math.max(1,Math.min(8,Math.round(+it.drawers||3))),fh=(h-4)/N;
     for(let i=0;i<N;i++){const pv=new TH.Group();g.add(pv);ops.push(pv);
      const cy=y0+2+fh*i+fh/2;
-     const fr=new TH.Mesh(rbox(mm(w-4),mm(fh-3),mm(t)),fm);
-     fr.position.set(mm(w/2),mm(cy),mm(d+t/2));fr.castShadow=true;fr.userData.dsId=it.id;fr.userData.openable=pv;pv.add(fr);pickDs.push(fr);
+     const fr=new TH.Mesh(rbox(mm(w-4),mm(fh-3),mm(fth)),fm);
+     fr.position.set(mm(w/2),mm(cy),mm(d+fth/2));fr.castShadow=true;fr.userData.dsId=it.id;fr.userData.openable=pv;pv.add(fr);pickDs.push(fr);
+     edgePanel(pv,w/2,cy,d+fth/2,w-4,fh-3,fth);
      const hd=new TH.Mesh(new TH.BoxGeometry(mm(120),mm(16),mm(16)),M_HND);
-     hd.position.set(mm(w/2),mm(cy+fh/2-26),mm(d+t+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
+     hd.position.set(mm(w/2),mm(cy+fh/2-26),mm(d+fth+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
      const bd=new TH.Mesh(new TH.BoxGeometry(mm(w-46),mm(Math.max(60,fh-40)),mm(Math.max(120,d-90))),M_IN);
      bd.position.set(mm(w/2),mm(cy),mm(d/2-15));pv.add(bd);
      pv.userData.slide={axis:'z',open:0.34};pv.userData.isOpen=false;}
    }else if(dr==='вверх'){
     const pv=new TH.Group();pv.position.set(mm(w/2),mm(y0+h-2),mm(zf));
-    const pan=new TH.Mesh(rbox(mm(w-4),mm(th),mm(t)),fm);
+    const pan=new TH.Mesh(rbox(mm(w-4),mm(th),mm(fth)),fm);
     pan.position.set(0,mm(-th/2),0);pan.castShadow=true;pan.userData.dsId=it.id;pan.userData.openable=pv;pv.add(pan);pickDs.push(pan);
+    edgePanel(pv,0,-th/2,0,w-4,th,fth);
     const hd=new TH.Mesh(new TH.BoxGeometry(mm(120),mm(16),mm(16)),M_HND);
-    hd.position.set(0,mm(-th+40),mm(t/2+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
+    hd.position.set(0,mm(-th+40),mm(fth/2+8));hd.userData.dsId=it.id;hd.userData.openable=pv;pv.add(hd);pickDs.push(hd);
     pv.userData.door={axis:'x',open:-1.75};pv.userData.isOpen=false;g.add(pv);ops.push(pv);
    }else if(dr==='две'){
     mkDoor(2,(w-6)/2,'left');mkDoor(w/2+1,(w-6)/2,'right');
@@ -1420,9 +1489,13 @@ function start3D(el,list){
  function dsPanel(it){const box=$('#d3info');if(!box)return;if(!it){box.innerHTML='';return;}
   box.innerHTML=`<div class="d3obj"><div class="d3t"><b>${esc(it.n)}</b><button class="sm" data-d3="close">✕</button></div>
    <div class="d3g"><label>Ш<input type="number" data-f="w" value="${Math.round(it.w||0)}"></label><label>Г<input type="number" data-f="d" value="${Math.round(it.d||0)}"></label><label>В<input type="number" data-f="h" value="${Math.round(it.h||0)}"></label><label>X<input type="number" data-f="x" value="${Math.round(it.x||0)}"></label><label>Z<input type="number" data-f="z" value="${Math.round(it.z||0)}"></label><label>∠<input type="number" data-f="rot" value="${Math.round(it.rot||0)}"></label></div>
+   <div class="d3g"><label>Корпус<input type="number" data-f="t" value="${Math.round(it.t||16)}"></label><label>Фасад<input type="number" data-f="ft" value="${Math.round(it.ft||16)}"></label><label>Задняя<input type="number" data-f="bt" value="${Math.round(it.bt||3)}"></label><label>Стол.<input type="number" data-f="tt" value="${Math.round(it.tt||38)}"></label></div>
+   <div class="d3b"><span style="font-size:10px;color:#9fb3bc">Кромка</span><select data-f="edge">${DS_MAT.filter(m=>m.type==='ПВХ'||m.type==='ABS').map(m=>`<option value="${m.id}" ${it.mat&&it.mat.edge===m.id?'selected':''}>${m.n}</option>`).join('')}</select></div>
    <div class="d3b"><button class="sm" data-d3="rot-">−90°</button><button class="sm" data-d3="rot+">+90°</button><button class="sm" data-d3="dup">Дублировать</button><button class="sm" data-d3="del">Удалить</button></div></div>`;
   box.oninput=e=>{const f=e.target.getAttribute('data-f');if(!f)return;
+   if(f==='edge'){it.mat=it.mat||{};it.mat.edge=e.target.value;refreshFurn(it);dsSave();return;}
    const v=+e.target.value;if(!isFinite(v))return;
+   if(f==='t'||f==='ft'||f==='bt'||f==='tt'){it[f]=Math.max(1,v);refreshFurn(it);dsSave();return;}
    if(f==='w'||f==='d'||f==='h'){it[f]=Math.max(10,v);refreshFurn(it);}
    else{it[f]=v;const g=furnGroups[it.id];if(g){g.position.set(it.x*s,0,it.z*s);g.rotation.y=-(it.rot||0)*Math.PI/180;}if(selBox&&g){selBox.box.setFromObject(g);selBox.updateMatrixWorld(true);}}};
   box.onchange=()=>dsSave();
@@ -1517,10 +1590,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'ds-add':dsAdd();break;
  case 'd3-add':{const m=DS_LIB[+d.i||0],it=dsAddTo3D(m);if(it&&R3&&R3.addItem)R3.addItem(it);else if(view==='d3')render3D();if(R3&&R3.pick)R3.pick(it.id);break;}
  case 'd3-extra':{const m=(d.set==='sink'?DS_SINK:DS_DEC)[+d.i||0],it=dsAddTo3D(m);if(it&&R3&&R3.addItem)R3.addItem(it);else if(view==='d3')render3D();if(R3&&R3.pick)R3.pick(it.id);break;}
+ case 'set-apply':{const st=DS.settings;DS.items.forEach(o=>{o.t=st.t;o.ft=st.ft;o.bt=st.bt;o.tt=st.tt;o.base=o.base||{};o.base.h=st.base.h;o.base.inset=st.base.inset;if(R3&&R3.refresh)R3.refresh(o);});dsSave();d3PaneRender();break;}
  case 'd3-fit':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;const f=DS_FITTINGS[+d.i||0];it.fit=it.fit||[];const e=it.fit.find(x=>x.n===f.n);if(e)e.q+=f.q||1;else it.fit.push({n:f.n,q:f.q||1});dsSave();d3PaneRender();break;}
  case 'd3-fit-clear':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.fit=[];dsSave();d3PaneRender();break;}
- case 'd3-mat':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.fc=d.c;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
- case 'd3-body':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.bc=d.c;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
+ case 'd3-mat':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.fc=d.c;it.mat=it.mat||{};const mm=DS_MAT.find(x=>x.c===d.c&&x.id.indexOf('fac_')===0);if(mm)it.mat.facade=mm.id;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
+ case 'd3-body':{const it=DS.items.find(o=>o.id===DS_SEL);if(!it)break;it.bc=d.c;it.mat=it.mat||{};const mm=DS_MAT.find(x=>x.c===d.c&&x.id.indexOf('body_')===0);if(mm)it.mat.body=mm.id;dsSave();if(R3&&R3.refresh)R3.refresh(it);d3PaneRender();break;}
  case 'd3-mat-all':{const sel=DS.items.find(o=>o.id===DS_SEL);if(!sel||!sel.fc)break;DS.items.forEach(o=>o.fc=sel.fc);dsSave();DS.items.forEach(o=>{if(R3&&R3.refresh)R3.refresh(o);});d3PaneRender();break;}
  case 'ds-rot':dsRotate(90);break;
  case 'ds-rot2':dsRotate(-90);break;
