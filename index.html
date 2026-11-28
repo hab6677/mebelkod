@@ -803,7 +803,14 @@ const DS_LIB=[
  {n:'Зеркало',w:600,d:40,h:1600,cat:'Прихожая',y0:900,wall:1}
 ];
 function dsLoad(){try{const v=JSON.parse(localStorage.getItem('mebelkod-design')||'null');if(v&&Array.isArray(v.items))DS=v;}catch(e){}}
-function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}}
+function dsSave(){try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}dsHistSoon();}
+let DS_H=[],DS_HI=-1,DS_HT=0;
+function dsHistNow(){const cur=JSON.stringify(DS);if(DS_H[DS_HI]===cur)return;DS_H=DS_H.slice(0,DS_HI+1);DS_H.push(cur);DS_HI=DS_H.length-1;if(DS_H.length>100){DS_H.shift();DS_HI--;}}
+function dsHistSoon(){clearTimeout(DS_HT);DS_HT=setTimeout(dsHistNow,350);}
+function dsRestore(){DS=JSON.parse(DS_H[DS_HI]);try{localStorage.setItem('mebelkod-design',JSON.stringify(DS));}catch(e){}DS_SEL=null;
+ if(view==='d3')render3D();else if(view==='design'){dsDraw();dsShowInfo();}else if(view==='apartment'&&typeof drawApartment==='function')drawApartment();}
+function dsUndo(){clearTimeout(DS_HT);dsHistNow();if(DS_HI<=0)return;DS_HI--;dsRestore();}
+function dsRedo(){clearTimeout(DS_HT);dsHistNow();if(DS_HI>=DS_H.length-1)return;DS_HI++;dsRestore();}
 function dsCells(it){return it.w2?[[0,0,it.w,it.d],[0,0,it.d,it.w2]]:[[0,0,it.w,it.d]];}
 function dsLocal(it,wx,wz){const r=(it.rot||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),dx=wx-it.x,dz=wz-it.z;return{x:dx*c+dz*s,z:-dx*s+dz*c};}
 function dsHit(it,wx,wz){const p=dsLocal(it,wx,wz);return dsCells(it).some(c=>p.x>=c[0]-1&&p.x<=c[0]+c[2]+1&&p.z>=c[1]-1&&p.z<=c[1]+c[3]+1);}
@@ -1113,7 +1120,9 @@ function dsRotate(delta){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;
  it.x=Math.round(it.x+cx-cx1);it.z=Math.round(it.z+cz-cz1);
  dsSave();dsShowInfo();dsDraw();}
 function dsDelete(){const i=DS.items.findIndex(x=>x.id===DS_SEL);if(i<0)return;DS.items.splice(i,1);DS_SEL=null;dsSave();dsShowInfo();dsDraw();}
-dsLoad();
+dsLoad();dsHistNow();
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;if(!(e.ctrlKey||e.metaKey))return;const k=(e.key||'').toLowerCase();
+ if(k==='z'&&!e.shiftKey){e.preventDefault();dsUndo();}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();dsRedo();}});
 function renderReport(){main().innerHTML=`<div class="noprint card"><div class="row"><button class="pri" data-act="print">🖨 Печать / сохранить PDF</button><button data-act="export">⬇ Файл замера (.json)</button><button data-act="bazis">🧱 В Базис</button></div><p class="hint" style="margin:8px 0 0">Файл .json можно отправить коллеге и открыть в этом приложении кнопкой «Открыть файл замера». В PDF — выберите «Сохранить как PDF» в окне печати.<br>«В Базис» — файл без фото для Базис-Мебельщика: перешлите его себе на компьютер и откройте скриптом «Замер в Базис» (скачать — локальный скрипт). Скрипт построит стены, окна и двери проёмами, розетки, трубы, вытяжку, короба — на своих местах.</p></div><div class="report">${reportHTML()}</div>`;}
 
 /* ---------- 3D ---------- */
@@ -1121,7 +1130,7 @@ let R3=null;
 function loadThree(){if(window.THREE)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 let BM_ON=false;
 async function render3D(){
- main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по мебели — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм), R — поворот, стрелки — 1 мм, Delete — удалить. Клик по стене — размеры.</p></section>`;
+ main().innerHTML=`<section class="card"><div class="d3bar"><button class="sm" data-act="cam" data-v="out">Общий вид</button><button class="sm" data-act="cam" data-v="in">Изнутри</button><button class="sm" data-act="cam" data-v="top">Сверху</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="lbl" checked> Подписи</label><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" id="bm" ${BM_ON?'checked':''}> Модель из Базиса</label></div><div id="d3" class="d3"><p class="muted" style="padding:16px">Загрузка 3D…</p></div><p class="hint" style="margin:8px 0 0">Вращение — мышь или палец, масштаб — колёсико. Клик по мебели — выбрать и перетащить по полу (шаг 10 мм, Shift — 1 мм, Alt — без привязки). Прилипает к стенам и соседним модулям. R — поворот, стрелки — 1 мм, Delete — удалить, Ctrl+Z — отменить. Клик по стене — размеры.</p></section>`;
  let list=await aptPrepare();
  if(!list.length){if(!(P&&P.walls.every(w=>wallL(w)))){$('#d3').innerHTML='<p class="muted" style="padding:16px">Укажите длины всех стен, чтобы построить 3D.</p>';return;}list=[P];}
  const rooms=list.map(p=>({p,x:p.aptX||0,z:p.aptZ||0,rot:p.aptRot||0}));
@@ -1247,6 +1256,18 @@ function start3D(el,list){
  const dsItem=id=>{try{return DS.items.find(x=>x.id===id)||null;}catch(e){return null;}};
  const ptIn=(o,x,z)=>{let c=false;const Q=o.pts.slice(0,o.n);for(let i=0,j=Q.length-1;i<Q.length;j=i++){const xi=Q[i][0],zi=Q[i][1],xj=Q[j][0],zj=Q[j][1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c;}return c;};
  const inAnyRoom=(px,pz)=>R.some(o=>{const dx=px-o.gx*s,dz=pz-o.gz*s;return ptIn(o,(dx*o.c+dz*o.sn)/s,(-dx*o.sn+dz*o.c)/s);});
+ const segW=[];R.forEach(o=>{for(let i=0;i<o.n;i++){const a=o.pts[i],b=o.pts[(i+1)%o.n],A=o.W2(a[0],a[1]),B=o.W2(b[0],b[1]);segW.push([A.x*1000,A.z*1000,B.x*1000,B.z*1000]);}});
+ const boxOf=it=>{const r=((Math.round(it.rot||0)%180)+180)%180,w=Math.abs(it.w||0),d=Math.abs(it.d||0);return r===90?{x0:it.x,z0:it.z,x1:it.x+d,z1:it.z+w}:{x0:it.x,z0:it.z,x1:it.x+w,z1:it.z+d};};
+ function snapMove(it,nx,nz){const T=140,b0=boxOf(it),dx=nx-it.x,dz=nz-it.z,b={x0:b0.x0+dx,z0:b0.z0+dz,x1:b0.x1+dx,z1:b0.z1+dz};
+  let bx=null,dbx=1e9,bz=null,dbz=1e9;
+  const candX=(delta,dist)=>{if(dist<T&&dist<dbx){dbx=dist;bx=delta;}},candZ=(delta,dist)=>{if(dist<T&&dist<dbz){dbz=dist;bz=delta;}};
+  segW.forEach(([x1,z1,x2,z2])=>{if(Math.abs(x1-x2)<1&&b.z0<Math.max(z1,z2)&&b.z1>Math.min(z1,z2)){candX(x1-b.x0,Math.abs(b.x0-x1));candX(x1-b.x1,Math.abs(b.x1-x1));}
+   if(Math.abs(z1-z2)<1&&b.x0<Math.max(x1,x2)&&b.x1>Math.min(x1,x2)){candZ(z1-b.z0,Math.abs(b.z0-z1));candZ(z1-b.z1,Math.abs(b.z1-z1));}});
+  DS.items.forEach(o=>{if(o.id===it.id)return;const c=boxOf(o);
+   if(b.z0<c.z1-1&&b.z1>c.z0+1){candX(c.x1-b.x0,Math.abs(b.x0-c.x1));candX(c.x0-b.x1,Math.abs(b.x1-c.x0));}
+   if(b.x0<c.x1-1&&b.x1>c.x0+1){candZ(c.z1-b.z0,Math.abs(b.z0-c.z1));candZ(c.z0-b.z1,Math.abs(b.z1-c.z0));}});
+  const rx=bx!==null?Math.round(nx+bx):Math.round(nx/10)*10, rz=bz!==null?Math.round(nz+bz):Math.round(nz/10)*10;
+  return {x:rx,z:rz};}
  const cx=(X0+X1)/2,cz=(Z0+Z1)/2,size=Math.max(X1-X0,Z1-Z0,Hmax*s);
  scene.fog=new TH.Fog(0x070b0e,size*3,size*7);
  if(dlt){dlt.position.set(cx+size*.15,Math.max(size*1.5,Hmax*s*3+2),cz+size*.2);dlt.target.position.set(cx,0,cz);dlt.target.updateMatrixWorld();
@@ -1309,7 +1330,7 @@ function start3D(el,list){
  cv.addEventListener('pointerdown',e=>{if(e.button===2){pan3={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(err){}return;}
   if(e.button===0){const fh=rcast(e);if(fh){const it=dsItem(fh.object.userData.dsId),p0=gndPt(e);if(it&&p0){drag={id:it.id,dx:p0.x-it.x*s,dz:p0.z-it.z*s};pickFurn(it.id);try{cv.setPointerCapture(e.pointerId);}catch(err){}tap=null;return;}}}
   tap=ptr.size?null:{x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId);}catch(err){}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
- cv.addEventListener('pointermove',e=>{if(drag){const p=gndPt(e);if(p){const it=dsItem(drag.id),g=it&&furnGroups[it.id];if(it&&g){const stp=e.shiftKey?1:10,nx=Math.round((p.x-drag.dx)/s/stp)*stp,nz=Math.round((p.z-drag.dz)/s/stp)*stp;if(inAnyRoom(nx* s,nz*s)){it.x=nx;it.z=nz;}g.position.set(it.x*s,0,it.z*s);if(selBox){selBox.box.setFromObject(g);selBox.updateMatrixWorld(true);}const box=$('#d3info'),xi=box&&box.querySelector('[data-f=\"x\"]'),zi=box&&box.querySelector('[data-f=\"z\"]');if(xi)xi.value=Math.round(it.x);if(zi)zi.value=Math.round(it.z);}}return;}
+ cv.addEventListener('pointermove',e=>{if(drag){const p=gndPt(e);if(p){const it=dsItem(drag.id),g=it&&furnGroups[it.id];if(it&&g){const stp=e.shiftKey?1:10,rx=Math.round((p.x-drag.dx)/s/stp)*stp,rz=Math.round((p.z-drag.dz)/s/stp)*stp,sn=e.altKey?{x:rx,z:rz}:snapMove(it,rx,rz);if(inAnyRoom(sn.x*s,sn.z*s)){it.x=sn.x;it.z=sn.z;}g.position.set(it.x*s,0,it.z*s);if(selBox){selBox.box.setFromObject(g);selBox.updateMatrixWorld(true);}const box=$('#d3info'),xi=box&&box.querySelector('[data-f=\"x\"]'),zi=box&&box.querySelector('[data-f=\"z\"]');if(xi)xi.value=Math.round(it.x);if(zi)zi.value=Math.round(it.z);}}return;}
   if(pan3){const dx=e.clientX-pan3.x,dy=e.clientY-pan3.y;pan3.x=e.clientX;pan3.y=e.clientY;
    const rt=new TH.Vector3().setFromMatrixColumn(cam.matrix,0),up=new TH.Vector3().setFromMatrixColumn(cam.matrix,1),k=st.r*0.0016;
    st.tg.addScaledVector(rt,-dx*k).addScaledVector(up,dy*k);if(st.tg.y<.2)st.tg.y=.2;return;}
