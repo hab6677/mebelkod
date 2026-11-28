@@ -912,7 +912,9 @@ async function renderDesigner(){
      <label class="f"><span>Снизу</span><input type="number" data-ds="offB" inputmode="numeric"></label></div></div>
     <p class="hint">Модули хранятся в этом браузере.</p></aside></div></section>`;
  const c=main().querySelector('#dsCanvas'),pos=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
- c.onmousedown=e=>{c.focus();const pt=pos(e),w=dsWorld(pt.x,pt.y),hit=[...DS.items].reverse().find(it=>dsHit(it,w.x,w.z));
+ c.oncontextmenu=e=>e.preventDefault();
+ c.onmousedown=e=>{c.focus();const pt=pos(e);if(e.button===2){DS_PAN={x:pt.x,y:pt.y,ox:DS_VIEW.ox,oy:DS_VIEW.oy};c.style.cursor='grabbing';return;}
+  const w=dsWorld(pt.x,pt.y),hit=[...DS.items].reverse().find(it=>dsHit(it,w.x,w.z));
   if(hit){DS_SEL=hit.id;DS_DRAG={it:hit,sx:w.x,sz:w.z,ox:hit.x,oz:hit.z};}
   else{DS_PAN={x:pt.x,y:pt.y,ox:DS_VIEW.ox,oy:DS_VIEW.oy};c.style.cursor='grabbing';}
   dsShowInfo();dsDraw();};
@@ -1124,11 +1126,17 @@ function start3D(el,list){
     ln([[q.x0,q.y0],[q.x0+q.w,q.y0],[q.x0+q.w,q.y0+q.h],[q.x0,q.y0+q.h],[q.x0,q.y0]]);}
    if(box)box.innerHTML=itemInfo(p,W.wi,it);}
   else{seg(0,L,1,H*.08);seg(0,H,0,L*.04);if(box)box.innerHTML=wallInfo(p,W.wi);}}
- cv.addEventListener('pointerdown',e=>{tap=ptr.size?null:{x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
- cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ let pan3=null;cv.addEventListener('contextmenu',e=>e.preventDefault());
+ cv.addEventListener('pointerdown',e=>{if(e.button===2){pan3={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(err){}return;}
+  tap=ptr.size?null:{x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+ cv.addEventListener('pointermove',e=>{if(pan3){const dx=e.clientX-pan3.x,dy=e.clientY-pan3.y;pan3.x=e.clientX;pan3.y=e.clientY;
+   const rt=new TH.Vector3().setFromMatrixColumn(cam.matrix,0),up=new TH.Vector3().setFromMatrixColumn(cam.matrix,1),k=st.r*0.0016;
+   st.tg.addScaledVector(rt,-dx*k).addScaledVector(up,dy*k);if(st.tg.y<.2)st.tg.y=.2;return;}
+  if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptr.size===1){const k=st.r<.3?-.005:.008;st.th-=(e.clientX-o[0])*k;st.ph=clamp(st.ph-(e.clientY-o[1])*k,.05,Math.PI/2-.15);}
   else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(pd/d);pd=d;}});
- const up=e=>{if(e.type==='pointerup'&&tap&&tap.id===e.pointerId&&ptr.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)doPick(e);tap=null;ptr.delete(e.pointerId);pd=0;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const up=e=>{if(e.button===2){pan3=null;return;}
+  if(e.type==='pointerup'&&tap&&tap.id===e.pointerId&&ptr.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)doPick(e);tap=null;ptr.delete(e.pointerId);pd=0;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(1+e.deltaY*.001);},{passive:false});
  function zoom(f){if(st.r<.3){cam.fov=clamp(cam.fov*f,25,100);cam.updateProjectionMatrix();}else st.r=clamp(st.r*f,.4,60);}
  const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();});ro.observe(el);
