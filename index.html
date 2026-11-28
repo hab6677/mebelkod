@@ -165,7 +165,7 @@ const CATS={
 // pt — точечный элемент (размер до центра), open — проём, full — во всю высоту стены, ch — в цепочку размеров
 const T={
  window:{n:'Окно',c:'open',i:'🪟',col:'#93c5fd',open:1,ch:1,m3:1,ex:['sill','sillT','opening']},
- door:{n:'Дверь',c:'open',i:'🚪',col:'#d6a77a',open:1,ch:1,m3:1,y0:1,ex:['swing']},
+ door:{n:'Дверь',c:'open',i:'🚪',col:'#d6a77a',open:1,ch:1,m3:1,y0:1,ex:['swing','casingW','casingT']},
  arch:{n:'Проём / арка',c:'open',i:'⬜',col:'#e2e8f0',open:1,ch:1,m3:1,y0:1},
  balcony:{n:'Балконный блок',c:'open',i:'🏙️',col:'#93c5fd',open:1,ch:1,m3:1,y0:1,ex:['opening']},
  socket:{n:'Розетка',c:'elec',i:'🔌',col:'#f59e0b',pt:1,d:{w:80,h:80},ex:['count']},
@@ -200,6 +200,8 @@ const EX={
  dia:{l:'Диаметр, мм',t:'number'},
  sill:{l:'Подоконник (вылет), мм',t:'number'},
  sillT:{l:'Толщина подоконника, мм',t:'number'},
+ casingW:{l:'Ширина наличника, мм',t:'number'},
+ casingT:{l:'Толщина наличника, мм',t:'number'},
  opening:{l:'Открывание',t:'select',o:['глухое','поворотное левое','поворотное правое','поворотно-откидное','раздвижное']},
  swing:{l:'Открывание двери',t:'select',o:['внутрь, петли слева','внутрь, петли справа','наружу, петли слева','наружу, петли справа','раздвижная']},
  power:{l:'Под что / мощность',t:'text'},
@@ -815,6 +817,12 @@ function start3D(el,list){
       const sw=String((it.ex&&it.ex.swing)||''),hingeRight=sw.includes('справа'),outw=sw.includes('наружу'),slide=sw.includes('раздвиж');
       bar(q.w,50,o.th*.72,q.cx,q.y0+25,z0);bar(q.w,50,o.th*.72,q.cx,q.y0+q.h-25,z0);
       bar(50,q.h,o.th*.72,q.x0+25,q.cy,z0);bar(50,q.h,o.th*.72,q.x0+q.w-25,q.cy,z0);
+      const cw=Math.max(30,num(it.ex&&it.ex.casingW)||70),ct=Math.max(5,num(it.ex&&it.ex.casingT)||20)/1000;
+      const csMat=new TH.MeshStandardMaterial({color:0xf1ece2,roughness:.55,metalness:.05});
+      const cbar=(bw,bh,bx,by)=>{const m=new TH.Mesh(new TH.BoxGeometry(bw*s,bh*s,ct),csMat);m.position.set(bx*s,by*s,ct/2);m.castShadow=true;items.add(m);};
+      cbar(cw,q.h+cw,q.x0-cw/2,q.y0+(q.h+cw)/2);
+      cbar(cw,q.h+cw,q.x0+q.w+cw/2,q.y0+(q.h+cw)/2);
+      cbar(q.w+2*cw,cw,q.cx,q.y0+q.h+cw/2);
       const lw=Math.max(200,q.w-80),lh=Math.max(200,q.h-60),leafMat=new TH.MeshStandardMaterial({color:0xb8834e,roughness:.72,metalness:0}),hy=q.y0+40;
       if(slide){const dm=new TH.Mesh(new TH.BoxGeometry(lw*s,lh*s,.04),leafMat);dm.position.set((q.cx+(hingeRight?-1:1)*q.w*.18)*s,(hy+lh/2)*s,z0);dm.castShadow=true;items.add(dm);}
       else{const dir=hingeRight?-1:1,hx=hingeRight?q.x0+q.w-40:q.x0+40,pivot=new TH.Group();
@@ -918,7 +926,8 @@ async function exportBazis(){await flush();
   })),
   notes:p.note||''
  });
- const rooms=[],add=p=>{if(p&&p.id&&p.walls&&p.walls.length&&!rooms.some(r=>r.id===p.id))rooms.push(roomOf(p));};
+ const okRoom=p=>!!(p&&p.id&&p.walls&&p.walls.length>=3&&p.walls.every(w=>wallL(w)));
+ const rooms=[],add=p=>{if(okRoom(p)&&!rooms.some(r=>r.id===p.id))rooms.push(roomOf(p));};
  add(P);
  try{(await DB.all()).forEach(add);}catch(e){}
  const payload={
