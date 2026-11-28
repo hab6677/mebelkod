@@ -889,7 +889,7 @@ async function renderDesigner(){
  DS_ROOMS=await aptPrepare();
  main().innerHTML=`<section class="card"><div class="aptbar"><div><h2>Дизайнер</h2><p class="muted">Выберите модуль, добавьте на план и расставьте. Края прилипают к стенам и модулям; стрелки — 1 мм (Shift — 10); колёсико — масштаб, пустое место — сдвиг.</p></div>
   <div class="row"><select id="dsLib">${DS_LIB.map((m,i)=>`<option value="${i}">${m.n} — ${m.w}×${m.d}${m.w2?'+'+m.w2:''}</option>`).join('')}</select>
-  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">Повернуть</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
+  <button class="pri sm" data-act="ds-add">Добавить</button><button class="sm" data-act="ds-rot">⟳ +90</button><button class="sm" data-act="ds-rot2">⟲ −90</button><button class="sm" data-act="ds-del">Удалить</button><button class="sm" data-act="ds-fit">Показать всё</button></div></div>
   <div class="dsgrid"><div class="aptstage"><canvas id="dsCanvas" tabindex="0"></canvas></div>
    <aside class="dsside"><h3>Модуль</h3><p class="hint" id="dsInfo"></p>
     <div class="grid2"><label class="f"><span>Ширина, мм</span><input type="number" data-ds="w" inputmode="numeric"></label>
@@ -961,7 +961,12 @@ function dsAdd(){const sel=document.querySelector('#dsLib'),m=DS_LIB[+sel.value|
  for(let i=0;i<15&&!isAnt&&clash(cx,cz0);i++)cx+=stepX;
  it.x=Math.round(cx/10)*10;it.z=Math.round(cz0/10)*10;
  DS.items.push(it);DS_SEL=it.id;dsSave();dsShowInfo();dsDraw();}
-function dsRotate(){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;it.rot=((it.rot||0)+90)%360;dsSave();dsShowInfo();dsDraw();}
+function dsRotate(delta){const it=DS.items.find(x=>x.id===DS_SEL);if(!it)return;
+ const b0=dsWorldBox(it),cx=(b0.minX+b0.maxX)/2,cz=(b0.minZ+b0.maxZ)/2;
+ it.rot=(((it.rot||0)+(delta||90))%360+360)%360;
+ const b1=dsWorldBox(it),cx1=(b1.minX+b1.maxX)/2,cz1=(b1.minZ+b1.maxZ)/2;
+ it.x=Math.round(it.x+cx-cx1);it.z=Math.round(it.z+cz-cz1);
+ dsSave();dsShowInfo();dsDraw();}
 function dsDelete(){const i=DS.items.findIndex(x=>x.id===DS_SEL);if(i<0)return;DS.items.splice(i,1);DS_SEL=null;dsSave();dsShowInfo();dsDraw();}
 dsLoad();
 function renderReport(){main().innerHTML=`<div class="noprint card"><div class="row"><button class="pri" data-act="print">🖨 Печать / сохранить PDF</button><button data-act="export">⬇ Файл замера (.json)</button><button data-act="bazis">🧱 В Базис</button></div><p class="hint" style="margin:8px 0 0">Файл .json можно отправить коллеге и открыть в этом приложении кнопкой «Открыть файл замера». В PDF — выберите «Сохранить как PDF» в окне печати.<br>«В Базис» — файл без фото для Базис-Мебельщика: перешлите его себе на компьютер и откройте скриптом «Замер в Базис» (скачать — локальный скрипт). Скрипт построит стены, окна и двери проёмами, розетки, трубы, вытяжку, короба — на своих местах.</p></div><div class="report">${reportHTML()}</div>`;}
@@ -1180,7 +1185,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'apt-rotate':await aptRotate();break;
  case 'apt-fit':APT_FIT=true;drawApartment();break;
  case 'ds-add':dsAdd();break;
- case 'ds-rot':dsRotate();break;
+ case 'ds-rot':dsRotate(90);break;
+ case 'ds-rot2':dsRotate(-90);break;
  case 'ds-del':dsDelete();break;
  case 'ds-fit':DS_FIT=true;dsDraw();break;
  case 'apt-separate':aptSeparate();break;
