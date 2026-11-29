@@ -124,6 +124,26 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3obj input{width:100%;background:#0e1619;border:1px solid #2d3b43;color:#e6eef1;border-radius:4px;padding:3px 4px;font:600 11px ui-monospace,Consolas,monospace}
 .d3obj .d3t{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .d3obj .d3b{display:flex;gap:4px;flex-wrap:wrap}
+.kdbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.kdbar input[type=number]{width:92px}
+.kdbar input[type=text]{min-width:160px;max-width:220px}
+.kdgrid{display:flex;gap:10px;align-items:stretch}
+.kdstage{flex:1;min-width:0;background:#0b1114;border:1px solid var(--line);border-radius:8px;padding:8px}
+.kdsvgwrap{overflow:auto}
+.kdsvgwrap svg{display:block;max-width:100%}
+.kdlib{width:300px;flex:0 0 300px;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:70vh;overflow:auto;background:var(--card)}
+.kdgroup{margin:8px 0 4px;font:700 10.5px/1 system-ui;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kdcards{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.kdcard{display:flex;flex-direction:column;gap:1px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:6px;background:transparent;color:var(--ink);font-size:11px;cursor:pointer;text-align:left}
+.kdcard:hover{border-color:var(--accent)}
+.kdcard b{font-weight:600;line-height:1.2}
+.kdcard small{color:var(--muted);font:10px ui-monospace,Consolas,monospace}
+.kdinsp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;font-size:12px}
+.kdinsp label{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.kdinsp input{width:70px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:3px 5px;font:600 11px ui-monospace}
+.kdtotal{margin-top:8px;font:600 13px system-ui;color:var(--ink)}
+.kdtotal small{color:var(--muted);font-weight:400}
+@media(max-width:900px){.kdgrid{flex-direction:column}.kdlib{width:auto;flex:none;max-height:240px}}
 .d3body{display:flex;gap:8px;align-items:stretch}
 .d3tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 .d3tabs button{font:600 10.5px/1.15 system-ui;padding:6px 4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
@@ -305,7 +325,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 
 /* ---------- состояние ---------- */
 let P=null,view='home',cw=0,selId=null,editItem=null,editNew=false,editIdx=-1,newP=null,PV=null,saveT=null;
-const VIEWS=[['obj','Объект'],['walls','Стены'],['room','Помещение'],['apartment','Квартира'],['draw','Чертёж 2D'],['d3','3D'],['report','Отчёт']];
+const VIEWS=[['obj','Объект'],['walls','Стены'],['room','Помещение'],['apartment','Квартира'],['kdesign','Дизайнер'],['draw','Чертёж 2D'],['d3','3D'],['report','Отчёт']];
 const main=()=>$('#main');
 
 function save(){if(!P)return;P.updated=Date.now();updateProjectbar();clearTimeout(saveT);saveT=setTimeout(flush,400);}
@@ -508,7 +528,7 @@ function render(){document.getElementById('main').classList.remove('walls-layout
  const cnt=checks(P).filter(c=>c.lvl==='err').length;
  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button data-act="view" data-v="${k}" class="${view===k?'on':''}">${l}${k==='check'&&cnt?` <span class="badge">${cnt}</span>`:''}</button>`).join('');
  $('#steps').innerHTML=stepsHTML(cnt);
- ({obj:renderObj,walls:renderWalls,room:renderRoom,apartment:renderApartment,check:renderCheck,draw:renderDraw,d3:render3D,report:renderReport})[view]();if(view==='walls')requestAnimationFrame(layoutWalls);updateStatusbar();}
+ ({obj:renderObj,walls:renderWalls,room:renderRoom,apartment:renderApartment,kdesign:renderKitchen,check:renderCheck,draw:renderDraw,d3:render3D,report:renderReport})[view]();if(view==='walls')requestAnimationFrame(layoutWalls);updateStatusbar();}
 
 async function renderHome(){const list=(await DB.all()).sort((a,b)=>(b.updated||0)-(a.updated||0));if(P&&view!=='home')return;
  const cards=list.map(p=>`<article class="pcard"><div class="pcard-main" data-act="open" data-id="${p.id}"><b>${esc(p.name||'Без названия')}</b><small>${RT[p.type]||'Комната'} · стен: ${p.walls.length} · ${new Date(p.updated||p.created).toLocaleDateString('ru')}</small><small class="paddr">${p.address?esc(p.address):'адрес не указан'}</small></div><button class="sm danger" data-act="pdel" data-id="${p.id}">Удалить</button></article>`).join('');
@@ -1313,6 +1333,163 @@ function closeModal(){$('#modal').classList.add('hidden');$('#modal').innerHTML=
 /* ---------- импорт / экспорт ---------- */
 function exportJSON(){flush();dl(`zamer-${(P.name||'room').replace(/[\\/:*?"<>|]+/g,'_')}.json`,JSON.stringify(P),'application/json');}
 function importFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const raw=JSON.parse(await inp.files[0].text());const list=Array.isArray(raw)?raw:[raw];if(!list.length||list.some(p=>!p||!Array.isArray(p.walls)))throw 0;let last=null;for(const p of list){migrate(p);p.id=p.id||uid();await DB.put(p);last=p;}P=last;view='obj';cw=0;render();}catch(e){alert('Это не файл замера');}};inp.click();}
+
+/* ---------- дизайнер кухни (POLKS-стиль) ---------- */
+const KD_LIB=[
+ {cat:'Низ',g:'Мойка',n:'Мойка, 1 дверь',w:600,doors:1,sink:1},
+ {cat:'Низ',g:'Мойка',n:'Мойка, 2 двери',w:800,doors:2,sink:1},
+ {cat:'Низ',g:'Мойка',n:'Мойка, 1 дверь, ведро',w:600,doors:1,sink:1,bin:1},
+ {cat:'Низ',g:'Мойка',n:'Мойка, 2 двери, ведро',w:800,doors:2,sink:1,bin:1},
+ {cat:'Низ',g:'Мойка',n:'Мойка, 2 ящика',w:900,drawers:2,sink:1},
+ {cat:'Низ',g:'Мойка',n:'Мойка, ящик с ведром',w:600,drawers:1,sink:1,bin:1},
+ {cat:'Низ',g:'Ящики',n:'1 ящик (один фасад)',w:600,drawers:1},
+ {cat:'Низ',g:'Ящики',n:'3 ящика',w:600,drawers:3},
+ {cat:'Низ',g:'Ящики',n:'2 ящика',w:600,drawers:2},
+ {cat:'Низ',g:'Ящики',n:'4 ящика',w:400,drawers:4},
+ {cat:'Низ',g:'Ящики',n:'3 ящика: маленький сверху',w:600,drawers:3},
+ {cat:'Низ',g:'Ящики',n:'2 ящика + внутренний',w:600,drawers:2},
+ {cat:'Низ',g:'Распашные',n:'Распашная, 1 дверь',w:600,doors:1},
+ {cat:'Низ',g:'Распашные',n:'Распашная, 2 двери',w:800,doors:2},
+ {cat:'Низ',g:'Распашные',n:'Ящик + дверь',w:600,doors:1,drawers:1},
+ {cat:'Низ',g:'Распашные',n:'Ящик + 2 двери',w:800,doors:2,drawers:1},
+ {cat:'Верх',g:'Верхние',n:'Верхняя, 1 дверь',w:600,doors:1,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Верхняя, 2 двери',w:800,doors:2,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Верхняя с сушкой',w:800,doors:2,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Верхняя с вытяжкой',w:600,doors:2,upper:1},
+ {cat:'Пеналы',g:'Пеналы',n:'Пенал',w:600,doors:2,penal:1},
+ {cat:'Пеналы',g:'Пеналы',n:'Пенал с духовкой',w:600,doors:2,penal:1},
+ {cat:'Пеналы',g:'Пеналы',n:'Пенал с холодильником',w:600,doors:2,penal:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль',w:600,upper:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль, 2 двери',w:800,doors:2,upper:1,ant:1}
+];
+let KD=null,KD_SEL=null;
+function kdLoad(){try{KD=JSON.parse(localStorage.getItem('mebelkod-kitchen')||'null');}catch(e){}
+ if(!KD||!Array.isArray(KD.modules))KD={name:'Кухня',roomW:3000,modules:[]};
+ if(!KD.roomW)KD.roomW=3000;}
+function kdSave(){try{localStorage.setItem('mebelkod-kitchen',JSON.stringify(KD));}catch(e){}}
+function kdNew(){if(!confirm('Начать новую кухню? Текущая схема будет очищена.'))return;KD={name:'Кухня',roomW:3000,modules:[]};KD_SEL=null;kdSave();render();}
+function kdAdd(i){const L=KD_LIB[i];if(!L)return;
+ const it={id:uid(),i,n:L.n,w:L.w,doors:L.doors||0,drawers:L.drawers||0,row:L.ant?'ant':L.penal?'tall':L.upper?'upper':'low',sink:L.sink?1:0,bin:L.bin?1:0};
+ KD.modules.push(it);KD_SEL=it.id;kdSave();kdDraw();kdInsp();}
+function kdSel(id){KD_SEL=id;kdDraw();kdInsp();}
+function kdDel(){KD.modules=KD.modules.filter(m=>m.id!==KD_SEL);KD_SEL=null;kdSave();kdDraw();kdInsp();}
+function kdMove(d){const i=KD.modules.findIndex(m=>m.id===KD_SEL);if(i<0)return;const j=i+d;if(j<0||j>=KD.modules.length)return;
+ const t=KD.modules[i];KD.modules[i]=KD.modules[j];KD.modules[j]=t;kdSave();kdDraw();kdInsp();}
+function kdH(m){return m.row==='tall'?2000:m.row==='ant'?300:m.row==='upper'?700:720;}
+function kdTotals(){let body=0,fac=0,edge=0,hinge=0,slide=0,legs=0;
+ KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600,d=600;
+  body+=(2*h*d+2*w*d+w*h)/1e6;fac+=(w*h)/1e6;edge+=(2*(w+h))/1000;
+  hinge+=(m.doors||0)*2;slide+=m.drawers||0;legs+=m.row==='low'?4:0;});
+ const p=(typeof DS_PRICE!=='undefined')?DS_PRICE:{ldsp_m2:0,facade_m2:0,pvc_m:0,hinge:0,slide:0,leg:0};
+ const sum=body*(p.ldsp_m2||0)+fac*(p.facade_m2||0)+edge*(p.pvc_m||0)+hinge*(p.hinge||0)+slide*(p.slide||0)+legs*(p.leg||0);
+ return {body,fac,edge,hinge,slide,legs,sum};}
+function kdDraw(){
+ const box=document.querySelector('#kdSvg');if(!box)return;
+ if(!KD)kdLoad();
+ const s=0.1,pad=28,floor=330;
+ const rows={low:[],tall:[],upper:[],ant:[]};
+ KD.modules.forEach(m=>rows[m.row||'low'].push(m));
+ const totalLow=rows.low.reduce((a,m)=>a+(m.w||600),0);
+ const W=Math.max(KD.roomW||0,totalLow,1200)*s+pad*2;
+ const H=390;
+ let out=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+ out+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1114"/>`;
+ out+=`<line x1="${pad}" y1="${floor}" x2="${W-pad}" y2="${floor}" stroke="#3a4a52" stroke-width="1"/>`;
+ // комната
+ out+=`<line x1="${pad}" y1="18" x2="${pad+(KD.roomW||0)*s}" y2="18" stroke="#5fd0dd" stroke-width="1.5"/>`;
+ out+=`<text x="${pad+(KD.roomW||0)*s/2}" y="12" fill="#5fd0dd" font-size="10" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">комната ${KD.roomW||0} мм</text>`;
+ const rect=(m,x,y,w,h)=>{
+  const sel=m.id===KD_SEL;
+  let r=`<g onclick="kdSel('${m.id}')" style="cursor:pointer">`;
+  r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(201,163,107,.09)" stroke="${sel?'#7fe3c3':'#c9a36b'}" stroke-width="${sel?2.2:1.2}"/>`;
+  const dr=m.drawers||0,doo=m.doors||0;
+  if(dr){const top=doo?h*0.72:0, step=(h-top)/dr;
+   for(let i=1;i<=dr;i++){const yy=y+top+step*i;if(yy<y+h-1)r+=`<line x1="${x}" y1="${yy}" x2="${x+w}" y2="${yy}" stroke="#c9a36b" stroke-width=".8"/>`;}}
+  if(doo){for(let i=1;i<doo;i++){const xx=x+w*i/doo;r+=`<line x1="${xx}" y1="${doo&&dr?y+h*0.72:y}" x2="${xx}" y2="${y+h}" stroke="#c9a36b" stroke-width=".8"/>`;}}
+  if(m.sink){const sw=Math.min(w*.7,52),sh=Math.min(h*.35,26);r+=`<rect x="${x+(w-sw)/2}" y="${y+8}" width="${sw}" height="${sh}" rx="3" fill="none" stroke="#8fa3ac" stroke-width="1"/>`;}
+  if(m.bin){r+=`<circle cx="${x+w/2}" cy="${y+h-24}" r="8" fill="none" stroke="#8fa3ac" stroke-width="1"/><line x1="${x+w/2-3}" y1="${y+h-24}" x2="${x+w/2+3}" y2="${y+h-24}" stroke="#8fa3ac"/>`;}
+  r+=`</g>`;
+  return r;
+ };
+ const drawRow=(list,bottomY)=>{
+  let x=pad;
+  list.forEach(m=>{const h=kdH(m)*s;out+=rect(m,x,bottomY-h,(m.w||600)*s,h);x+=(m.w||600)*s;});
+  return x;
+ };
+ drawRow(rows.tall,floor);
+ drawRow(rows.low,floor);
+ drawRow(rows.upper,floor-1450*s);
+ drawRow(rows.ant,floor-(2150)*s);
+ // размерная цепь по нижнему ряду
+ let x=pad;
+ const chain=rows.low.length?rows.low:[...rows.tall];
+ chain.forEach(m=>{const w=(m.w||600)*s;
+  out+=`<line x1="${x}" y1="${floor+10}" x2="${x+w}" y2="${floor+10}" stroke="#5a6b74"/>`;
+  out+=`<line x1="${x}" y1="${floor+6}" x2="${x}" y2="${floor+14}" stroke="#5a6b74"/><line x1="${x+w}" y1="${floor+6}" x2="${x+w}" y2="${floor+14}" stroke="#5a6b74"/>`;
+  out+=`<text x="${x+w/2}" y="${floor+24}" fill="#9fb3bc" font-size="9" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${m.w||600}</text>`;
+  x+=w;});
+ if(chain.length){out+=`<text x="${x+6}" y="${floor+24}" fill="#e3b45f" font-size="10" font-family="ui-monospace,Consolas,monospace">= ${x-pad>0?Math.round((x-pad)/s):0} мм</text>`;}
+ out+=`</svg>`;
+ box.innerHTML=out;
+ const tt=document.querySelector('#kdTotal');
+ if(tt){const t=kdTotals();tt.innerHTML=`ЛДСП ${t.body.toFixed(2)} м² · фасады ${t.fac.toFixed(2)} м² · кромка ${t.edge.toFixed(1)} м · петли ${t.hinge} · направляющие ${t.slide} · ножки ${t.legs} <b>· ${t.sum?t.sum.toLocaleString('ru')+' ₽':'цена не задана'}</b>`;}
+}
+function kdInsp(){
+ const el=document.querySelector('#kdInsp');if(!el)return;
+ const m=KD.modules.find(x=>x.id===KD_SEL);
+ if(!m){el.innerHTML='<span class="muted">Выберите модуль на схеме или добавьте из библиотеки.</span>';return;}
+ el.innerHTML=`<b>${esc(m.n)}</b>
+  <label>Ширина <input type="number" value="${m.w}" oninput="kdSet('w',this.value)"></label>
+  <label>Двери <input type="number" value="${m.doors||0}" oninput="kdSet('doors',this.value)"></label>
+  <label>Ящики <input type="number" value="${m.drawers||0}" oninput="kdSet('drawers',this.value)"></label>
+  <button class="sm" data-kd="left">◀</button><button class="sm" data-kd="right">▶</button><button class="sm" data-kd="del">Удалить</button>`;
+}
+function kdSet(f,v){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;const n=+v;if(!isFinite(n))return;
+ if(f==='w')m.w=Math.max(200,Math.min(1600,Math.round(n)));else m[f]=Math.max(0,Math.min(6,Math.round(n)));
+ kdSave();kdDraw();}
+function kdCsv(){
+ const rows=[['Модуль','Ряд','Ширина, мм','Высота, мм','Двери','Ящики','ЛДСП, м²','Фасад, м²','Кромка, м','Петли','Направляющие','Ножки','Цена']];
+ KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600,d=600;
+  const body=(2*h*d+2*w*d+w*h)/1e6,fac=(w*h)/1e6,edge=2*(w+h)/1000;
+  rows.push([m.n,m.row,w,h,m.doors||0,m.drawers||0,body.toFixed(2),fac.toFixed(2),edge.toFixed(2),(m.doors||0)*2,m.drawers||0,m.row==='low'?4:0,'']);});
+ const t=kdTotals();rows.push([]);rows.push(['Итого','','','','','',t.body.toFixed(2),t.fac.toFixed(2),t.edge.toFixed(2),t.hinge,t.slide,t.legs,t.sum||'']);
+ const csv=rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ dl('kuhnya-raschet.csv','\ufeff'+csv,'text/csv');
+}
+function kdKp(){
+ const t=kdTotals();
+ const list=KD.modules.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.w}×${kdH(m)}</td><td>${m.doors||0}</td><td>${m.drawers||0}</td></tr>`).join('');
+ openModal(`<h2>КП · ${esc(KD.name||'Кухня')}</h2><p class="hint">Предварительный расчёт. Цены задаются в прайсе, сейчас ${t.sum?'':'не заданы'}.</p>
+  <div style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th>Модуль</th><th>Размер</th><th>Двери</th><th>Ящики</th></tr></thead><tbody>${list}</tbody></table></div>
+  <p class="kdtotal">ЛДСП ${t.body.toFixed(2)} м² · фасады ${t.fac.toFixed(2)} м² · кромка ${t.edge.toFixed(1)} м · петли ${t.hinge} · направляющие ${t.slide} · ножки ${t.legs}</p>
+  <p style="font:700 18px system-ui">Итого: ${t.sum?t.sum.toLocaleString('ru')+' ₽':'цена не задана'}</p>
+  <div class="mbtns"><button class="pri" onclick="window.print()">🖨 Печать / PDF</button><button data-act="close">Закрыть</button></div>`);
+}
+function renderKitchen(){
+ kdLoad();
+ const cats=[...new Set(KD_LIB.map(m=>m.cat))];
+ const lib=cats.map(c=>`<div class="kdgroup">${esc(c)}</div><div class="kdcards">${KD_LIB.map((m,i)=>m.cat===c?`<button class="kdcard" data-kd="add" data-i="${i}"><b>${esc(m.n)}</b><small>${m.w} мм</small></button>`:'').join('')}</div>`).join('');
+ main().innerHTML=`<section class="card"><div class="kdbar"><div><h2 style="margin:0">Дизайнер · конфигуратор кухни</h2><p class="muted" style="margin:2px 0 0">Расставьте модули — посчитаем материалы, фурнитуру и цену. Это прикидка, не чертёж.</p></div>
+   <div class="row" style="margin-left:auto"><input id="kdName" type="text" value="${esc(KD.name||'Кухня')}" title="Название"><label class="chk">Комната, мм <input id="kdRoom" type="number" value="${KD.roomW||3000}" style="width:90px"></label>
+   <button class="sm" data-kd="new">Новая кухня</button><button class="sm" data-kd="save">Сохранить</button><button class="sm" data-kd="csv">Excel</button><button class="sm" data-kd="pdf">PDF</button><button class="pri sm" data-kd="kp">КП клиенту</button></div></div>
+  <div class="kdgrid"><div class="kdstage"><div class="kdgroup" style="margin-top:0">Схема</div><div class="kdinsp" id="kdInsp"></div><div id="kdSvg" class="kdsvgwrap"></div><div class="kdtotal" id="kdTotal"></div></div>
+   <aside class="kdlib"><h3 style="margin:0 0 6px">Библиотека модулей</h3>${lib}</aside></div></section>`;
+ const name=document.querySelector('#kdName'),room=document.querySelector('#kdRoom');
+ if(name)name.oninput=()=>{KD.name=name.value;kdSave();};
+ if(room)room.oninput=()=>{const v=+room.value;if(isFinite(v)){KD.roomW=Math.max(600,v);kdSave();kdDraw();}};
+ kdDraw();kdInsp();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kd]');if(!b)return;const a=b.dataset.kd;
+ if(a==='add')kdAdd(+b.dataset.i);
+ else if(a==='new')kdNew();
+ else if(a==='save'){kdSave();const t=document.querySelector('#kdTotal');if(t)t.insertAdjacentHTML('beforeend',' <span style="color:#7fe3c3">сохранено</span>');}
+ else if(a==='csv')kdCsv();
+ else if(a==='pdf')window.print();
+ else if(a==='kp')kdKp();
+ else if(a==='del')kdDel();
+ else if(a==='left')kdMove(-1);
+ else if(a==='right')kdMove(1);
+});
 
 /* ---------- события ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
