@@ -1390,7 +1390,24 @@ const KD_LIB=[
  {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними, стекло',w:800,doors:2,upper:1,ant:1,glass:1},
  {cat:'Антресоли',g:'Антресоли',n:'Антресоль над пеналом',w:600,doors:2,penal:1,ant:1},
  {cat:'Антресоли',g:'Антресоли',n:'Антресоль подъёмная',w:600,doors:1,penal:1,ant:1},
- {cat:'Антресоли',g:'Антресоли',n:'Антресоль открытая',w:600,penal:1,ant:1,open:1}
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль открытая',w:600,penal:1,ant:1,open:1},
+ {cat:'Низ',g:'Под технику',n:'Под вытяжку, 1 дверь',w:600,doors:1},
+ {cat:'Низ',g:'Под технику',n:'Под вытяжку, 2 двери',w:800,doors:2},
+ {cat:'Низ',g:'Под технику',n:'Под духовку и варочную, ящик сверху',w:600,doors:1,drawers:1},
+ {cat:'Низ',g:'Под технику',n:'Под духовку и варочную, ящик снизу',w:600,drawers:1},
+ {cat:'Низ',g:'Под технику',n:'Посудомойка',w:600,doors:1},
+ {cat:'Низ',g:'Фальш-панели',n:'Фальш-панель (заглушка)',w:400,filler:1},
+ {cat:'Верх',g:'Верхние',n:'Верх с пеналами',w:600,doors:2,upper:1},
+ {cat:'Верх',g:'Сушки',n:'2 узких ящика + сушка снизу',w:600,drawers:2,upper:1,dry:2},
+ {cat:'Верх',g:'Сушки',n:'Ящик + сушка снизу',w:600,drawers:1,upper:1,dry:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна: посудомойка, духовка, СВЧ',w:600,doors:2,penal:1,oven:1,dw:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна: 3 ящика, духовка, СВЧ',w:600,drawers:3,penal:1,oven:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна с внутренними ящиками',w:600,drawers:4,penal:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна-витрина, цельный фасад',w:600,doors:1,penal:1,glass:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними, стекло, 2 двери',w:800,doors:2,upper:1,ant:1,glass:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними, стекло, без перегородки',w:800,doors:2,upper:1,ant:1,glass:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над пеналом, 2 двери',w:800,doors:2,penal:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль купе',w:800,penal:1,ant:1,sliding:1}
 ];
 const KD_FAC=[
  {n:'Дуб',c:'#c9a36b'},{n:'Белый',c:'#ece8df'},{n:'Крем',c:'#d9c9a8'},{n:'Графит',c:'#5b6166'},
@@ -1412,7 +1429,7 @@ function kdLoad(){
  if(!KD||!Array.isArray(KD.modules))KD={name:'Кухня',roomW:3000,modules:[]};
  KD.settings=Object.assign({roomW:KD.roomW||3000,roomH:2700,depth:600,upperDepth:350,thick:16,gap:2,plinth:100,top:38},KD.settings||{});
  KD.roomW=KD.settings.roomW;
- KD.modules.forEach(m=>{if(!m.mat)m.mat='#c9a36b';if(!m.body)m.body='#efe8da';if(!m.handle)m.handle='bar_h';if(!m.hinge)m.hinge='blum';if(!m.slide)m.slide='blum';if(!m.lift)m.lift='gas';});
+ KD.modules.forEach(m=>{if(!m.mat)m.mat='#c9a36b';if(!m.body)m.body='#efe8da';if(!m.handle)m.handle='bar_h';if(!m.hinge)m.hinge='blum';if(!m.slide)m.slide='blum';if(!m.lift)m.lift='gas';if(!m.h)m.h=kdH(m);if(!m.d)m.d=m.row==='upper'||m.row==='ant'?KD.settings.upperDepth:KD.settings.depth;if(m.shelves==null)m.shelves=m.row==='low'?1:0;if(m.plinth==null)m.plinth=m.row==='low'?1:0;if(m.price==null)m.price=0;});
 }
 function kdSave(){try{KD.settings.roomW=KD.roomW;localStorage.setItem('mebelkod-kitchen',JSON.stringify(KD));}catch(e){}}
 function kdNew(){if(!confirm('Начать новую кухню? Текущая схема будет очищена.'))return;KD={name:'Кухня',roomW:3000,settings:{roomW:3000,roomH:2700,depth:600,upperDepth:350,thick:16,gap:2,plinth:100,top:38},modules:[]};KD_SEL=null;kdSave();render();}
@@ -1425,7 +1442,7 @@ function kdSel(id){KD_SEL=id;kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdDel(){KD.modules=KD.modules.filter(m=>m.id!==KD_SEL);KD_SEL=null;kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdMove(d){const i=KD.modules.findIndex(m=>m.id===KD_SEL);if(i<0)return;const j=i+d;if(j<0||j>=KD.modules.length)return;
  const t=KD.modules[i];KD.modules[i]=KD.modules[j];KD.modules[j]=t;kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
-function kdH(m){return m.row==='tall'?2000:m.row==='ant'?300:m.row==='upper'?700:720;}
+function kdH(m){return +m.h||(m.row==='tall'?2000:m.row==='ant'?300:m.row==='upper'?700:720);}
 function kdTotals(){let body=0,fac=0,edge=0,hinge=0,slide=0,legs=0;
  const th=(KD.settings&&KD.settings.thick)||16,d=(KD.settings&&KD.settings.depth)||600;
  KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600;
@@ -1480,13 +1497,19 @@ function kdInsp(){
   <label>Ширина <input type="number" value="${m.w}" oninput="kdSet('w',this.value)"></label>
   <label>Двери <input type="number" value="${m.doors||0}" oninput="kdSet('doors',this.value)"></label>
   <label>Ящики <input type="number" value="${m.drawers||0}" oninput="kdSet('drawers',this.value)"></label>
+  <label>Высота <input type="number" value="${kdH(m)}" oninput="kdSet('h',this.value)"></label>
+  <label>Глубина <input type="number" value="${m.d||600}" oninput="kdSet('d',this.value)"></label>
+  <label>Полки <input type="number" value="${m.shelves||0}" oninput="kdSet('shelves',this.value)"></label>
+  <label>Цена <input type="number" value="${m.price||0}" oninput="kdSet('price',this.value)"></label>
   <label>Ручка <select onchange="kdSet('handle',this.value)">${KD_HANDLES.map(h=>`<option value="${h.id}" ${m.handle===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
   <label>Петли <select onchange="kdSet('hinge',this.value)">${KD_HINGES.map(h=>`<option value="${h.id}" ${m.hinge===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
   <button class="sm" data-kd="left">◀</button><button class="sm" data-kd="right">▶</button><button class="sm" data-kd="del">Удалить</button>`;
 }
 function kdSet(f,v){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;
  if(f==='w'){const n=+v;if(isFinite(n))m.w=Math.max(200,Math.min(1600,Math.round(n)));}
- else if(f==='doors'||f==='drawers'){const n=+v;if(isFinite(n))m[f]=Math.max(0,Math.min(6,Math.round(n)));}
+ else if(f==='doors'||f==='drawers'||f==='shelves'){const n=+v;if(isFinite(n))m[f]=Math.max(0,Math.min(8,Math.round(n)));}
+ else if(f==='h'||f==='d'){const n=+v;if(isFinite(n))m[f]=Math.max(100,Math.min(3000,Math.round(n)));}
+ else if(f==='price'){const n=+v;if(isFinite(n))m[f]=Math.max(0,n);}
  else m[f]=v;
  kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdCsv(){
@@ -1538,7 +1561,44 @@ function kdPane(){
    <p class="hint">Цены — в прайсе (пока нули). Итог по материалам и фурнитуре считается автоматически.</p>`;
  }
 }
-function kd3Stop(){if(KD3){cancelAnimationFrame(KD3.raf);KD3.renderer.dispose();KD3=null;}}
+function kd3Stop(){if(KD3){cancelAnimationFrame(KD3.raf);if(KD3.ro)KD3.ro.disconnect();KD3.renderer.dispose();KD3=null;}}
+function kd3Box(scene,TH,m,x,y,depth,s,ops,pick){
+ const g=new TH.Group();g.position.set(x,y,0);g.userData.m=m;scene.add(g);
+ const w=m.w*s,h=kdH(m)*s,d=depth*s,t=(KD.settings.thick||16)*s;
+ const bm=new TH.MeshStandardMaterial({color:new TH.Color(m.body||'#efe8da'),roughness:.72,metalness:.02});
+ const fm=new TH.MeshStandardMaterial({color:new TH.Color(m.mat||'#c9a36b'),roughness:.55,metalness:.03,transparent:!!m.glass,opacity:m.glass?.38:1});
+ const dark=new TH.MeshStandardMaterial({color:0x24282a,roughness:.8});
+ const metal=new TH.MeshStandardMaterial({color:0xcfc7b8,roughness:.25,metalness:.85});
+ const box=(mat,x0,y0,z0,x1,y1,z1,parent)=>{const b=new TH.Mesh(new TH.BoxGeometry(Math.max(.001,x1-x0),Math.max(.001,y1-y0),Math.max(.001,z1-z0)),mat);
+  b.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);b.castShadow=true;b.receiveShadow=true;(parent||g).add(b);return b;};
+ // корпус из панелей
+ box(bm,0,0,0,t,h,d);box(bm,w-t,0,0,w,h,d);box(bm,t,0,0,w-t,t,d);box(bm,t,h-t,0,w-t,h,d);box(bm,t,t,0,w-t,h-t,t);
+ const ns=Math.max(0,m.shelves||0);if(ns){for(let i=1;i<=ns;i++){const yy=h*i/(ns+1);box(bm,t,yy-t/2,t,w-t,yy+t/2,d-2*t);}}
+ // утопленный цоколь
+ if(m.row==='low'&&m.plinth!==0){const ph=(KD.settings.plinth||100)*s,ins=.06;box(dark,ins,0,ins,w-ins,Math.min(ph,h*.45),d-ins);}
+ // фасады
+ const zf=d+t/2,doorN=Math.max(0,m.doors||0),drN=Math.max(0,m.drawers||0);
+ if(drN){
+  const fh=h/drN;
+  for(let i=0;i<drN;i++){const pv=new TH.Group();g.add(pv);const cy=(i+.5)*fh;
+   const fr=box(fm,t,cy-fh/2+.004,zf,w-t,cy+fh/2-.004,zf+t,pv);fr.userData.openable=pv;pick.push(fr);
+   const hd=box(metal,w/2-.06,cy-.008,zf+t,w/2+.06,cy+.008,zf+t+.02,pv);hd.userData.openable=pv;pick.push(hd);
+   box(bm,t+.03,cy-fh/2+.03,t+.02,w-t-.03,cy+fh/2-.03,d-.04,pv);
+   pv.userData.slide={axis:'z',open:Math.min(.34,Math.max(.1,d-.1))};pv.userData.isOpen=false;ops.push(pv);}
+ }else if(doorN){
+  const fw=(w-2*t-2)/doorN;
+  for(let i=0;i<doorN;i++){const right=i===doorN-1,left=!right,pv=new TH.Group();
+   pv.position.set(right?w-t:t+i*fw,h/2,zf);g.add(pv);
+   const pan=box(fm,left?0:-fw,-h/2+2,0,left?fw:0,h/2-2,t,pv);
+   const hx=left?fw-.05:-(fw-.05);
+   const hd=box(metal,hx-.008,-.06,t/2,hx+.008,.06,t/2+.02,pv);hd.userData.openable=pv;pick.push(hd);
+   pan.userData.openable=pv;pick.push(pan);
+   pv.userData.door={axis:'y',open:left?-1.75:1.75};pv.userData.isOpen=false;ops.push(pv);}
+ }else if(!m.open&&!m.filler){
+  const pan=box(fm,t,2,zf,w-t,h-2,zf+t,g);pan.userData.openable=null;pick.push(pan);
+ }
+ return g;
+}
 function kd3Build(){
  const host=document.querySelector('#kd3d');if(!host)return;
  kd3Stop();
@@ -1546,39 +1606,39 @@ function kd3Build(){
   host.innerHTML='';const TH=THREE,s=1/1000;
   const renderer=new TH.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
   const scene=new TH.Scene();scene.background=new TH.Color(0x0b1114);
-  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.8));const dl=new TH.DirectionalLight(0xfff3e2,1);dl.position.set(2,6,4);scene.add(dl);
+  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.8));const dl=new TH.DirectionalLight(0xfff3e2,1.05);dl.position.set(2,6,4);dl.castShadow=true;scene.add(dl);
   const cam=new TH.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.01,100);
   const rows={low:[],tall:[],upper:[],ant:[]};KD.modules.forEach(m=>rows[m.row||'low'].push(m));
   const base={low:0,tall:0,upper:1.45,ant:2.15};
   const dOver={low:KD.settings.depth,upper:KD.settings.upperDepth,tall:KD.settings.depth,ant:KD.settings.upperDepth};
-  let cx=0;
-  rows.tall.forEach(m=>{kd3Box(scene,TH,m,cx,base.tall,dOver.tall,s);cx+=m.w*s;});
-  cx=0;rows.low.forEach(m=>{kd3Box(scene,TH,m,cx,base.low,dOver.low,s);cx+=m.w*s;});
-  cx=0;rows.upper.forEach(m=>{kd3Box(scene,TH,m,cx,base.upper,dOver.upper,s);cx+=m.w*s;});
-  cx=0;rows.ant.forEach(m=>{kd3Box(scene,TH,m,cx,base.ant,dOver.ant,s);cx+=m.w*s;});
+  const ops=[],pick=[];let cx=0;
+  rows.tall.forEach(m=>{kd3Box(scene,TH,m,cx,base.tall,dOver.tall,s,ops,pick);cx+=m.w*s;});
+  cx=0;const lowW=rows.low.reduce((a,m)=>a+m.w*s,0);let lowH=0;
+  rows.low.forEach(m=>{kd3Box(scene,TH,m,cx,base.low,dOver.low,s,ops,pick);cx+=m.w*s;lowH=Math.max(lowH,kdH(m)*s);});
+  // столешница с выносом
+  if(rows.low.length){const tt=(KD.settings.top||38)*s,d=(KD.settings.depth||600)*s+.02;
+   const top=new TH.Mesh(new TH.BoxGeometry(lowW,tt,d),new TH.MeshStandardMaterial({color:0xd9d2c4,roughness:.62}));top.position.set(lowW/2,lowH+tt/2,d/2);top.castShadow=true;scene.add(top);}
+  cx=0;rows.upper.forEach(m=>{kd3Box(scene,TH,m,cx,base.upper,dOver.upper,s,ops,pick);cx+=m.w*s;});
+  cx=0;rows.ant.forEach(m=>{kd3Box(scene,TH,m,cx,base.ant,dOver.ant,s,ops,pick);cx+=m.w*s;});
   const rowW=k=>rows[k].reduce((a,m)=>a+(m.w||600)*s,0);
   const totalW=Math.max(rowW('low'),rowW('tall'),rowW('upper'),rowW('ant'),1);
-  let az=0.7,el=0.35,dist=Math.max(2.4,totalW*1.55);
-  const tgt=new TH.Vector3(totalW/2,0.85,0.3);
-  const upd=()=>{cam.position.set(tgt.x+dist*Math.sin(az)*Math.cos(el),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(tgt);};
-  upd();
-  let drag=null;
-  renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
-  renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag.x)*0.008;el=Math.max(0.05,Math.min(1.2,el+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY};upd();});
-  renderer.domElement.addEventListener('pointerup',()=>{drag=null;});
-  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(1.5,Math.min(12,dist*(1+e.deltaY*0.001)));upd();},{passive:false});
-  const loop=()=>{renderer.render(scene,cam);KD3.raf=requestAnimationFrame(loop);};
-  KD3={renderer,raf:0};loop();
+  let az=.7,el=.45,dist=Math.max(3.2,totalW*1.8);
+  const tgt=new TH.Vector3(totalW/2,.9,.3);
+  const upd=()=>{cam.position.set(tgt.x+dist*Math.sin(az)*Math.cos(el),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(tgt);};upd();
+  const anims=[];
+  const anim=(pv)=>{const sl=pv.userData.slide,dr=pv.userData.door,open=!pv.userData.isOpen;pv.userData.isOpen=open;
+   const grp=sl?'position':'rotation',axis=sl?sl.axis:dr.axis,to=sl?(open?sl.open:0):(open?dr.open:0),from=pv[grp][axis];anims.push({pv,grp,axis,from,to,t0:performance.now(),dur:340});};
+  let drag=null,moved=0;
+  renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;try{renderer.domElement.setPointerCapture(e.pointerId);}catch(err){}});
+  renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);az-=dx*.008;el=Math.max(.05,Math.min(1.2,el+dy*.005));drag={x:e.clientX,y:e.clientY};upd();});
+  renderer.domElement.addEventListener('pointerup',e=>{drag=null;if(moved>8)return;
+   const r=renderer.domElement.getBoundingClientRect(),rc=new TH.Raycaster();rc.setFromCamera(new TH.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
+   const hit=rc.intersectObjects(pick,false)[0];if(hit&&hit.object.userData.openable)anim(hit.object.userData.openable);});
+  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(1.5,Math.min(12,dist*(1+e.deltaY*.001)));upd();},{passive:false});
+  const loop=()=>{for(let i=anims.length-1;i>=0;i--){const a=anims[i],k=Math.min(1,(performance.now()-a.t0)/a.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;a.pv[a.grp][a.axis]=a.from+(a.to-a.from)*e;if(k>=1)anims.splice(i,1);}
+   renderer.render(scene,cam);KD3.raf=requestAnimationFrame(loop);};
+  KD3={renderer,raf:0,ops};loop();
  }).catch(()=>{host.innerHTML='<p class="hint" style="padding:16px">3D-модуль не загрузился — нужен интернет.</p>';});
-}
-function kd3Box(scene,TH,m,x,y,depth,s){
- const w=m.w*s,h=kdH(m)*s,d=depth*s;
- const body=new TH.Mesh(new TH.BoxGeometry(w,h,d),new TH.MeshStandardMaterial({color:new TH.Color(m.body||'#efe8da'),roughness:.75}));
- body.position.set(x+w/2,y+h/2,d/2);scene.add(body);
- const fac=new TH.Mesh(new TH.BoxGeometry(Math.max(.01,w-.008),Math.max(.01,h-.008),.016),new TH.MeshStandardMaterial({color:new TH.Color(m.mat||'#c9a36b'),roughness:.55}));
- fac.position.set(x+w/2,y+h/2,d+.008);scene.add(fac);
- if(m.glass){fac.material.transparent=true;fac.material.opacity=.45;}
- if(m.row==='low'){const pl=new TH.Mesh(new TH.BoxGeometry(Math.max(.01,w-.04),.02,.02),new TH.MeshStandardMaterial({color:0x222222}));pl.position.set(x+w/2,.02,d+.02);scene.add(pl);}
 }
 function renderKitchen(){
  kdLoad();
