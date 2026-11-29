@@ -140,7 +140,15 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .kdcard small{color:var(--muted);font:10px ui-monospace,Consolas,monospace}
 .kdinsp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;font-size:12px}
 .kdinsp label{display:flex;align-items:center;gap:4px;color:var(--muted)}
-.kdinsp input{width:70px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:3px 5px;font:600 11px ui-monospace}
+ .kdinsp input{width:70px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:3px 5px;font:600 11px ui-monospace}
+.kdinsp select,.kdlib select{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:4px 6px;font-size:12px}
+.kdtabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:8px}
+.kdtabs button{font:600 11px/1.15 system-ui;padding:7px 4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.kdtabs button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark)}
+.kdcard.on{border-color:var(--accent);background:var(--accent-soft)}
+.kd3dwrap{height:440px;background:#0b1114;border-radius:6px;overflow:hidden}
+.kd3dwrap canvas{display:block}
+.kdlib .f{margin-bottom:6px}
 .kdtotal{margin-top:8px;font:600 13px system-ui;color:var(--ink)}
 .kdtotal small{color:var(--muted);font-weight:400}
 @media(max-width:900px){.kdgrid{flex-direction:column}.kdlib{width:auto;flex:none;max-height:240px}}
@@ -524,6 +532,7 @@ function layoutWalls(){
 }
 function render(){document.getElementById('main').classList.remove('walls-layout');$('#title').textContent=P?(P.name||'Без названия'):'Замеры';
  if(view!=='d3')stop3D();
+ if(view!=='kdesign'&&typeof kd3Stop==='function')kd3Stop();
  if(!P||view==='home'){$('#nav').innerHTML='';$('#steps').innerHTML='';renderHome();updateStatusbar();return;}
  const cnt=checks(P).filter(c=>c.lvl==='err').length;
  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button data-act="view" data-v="${k}" class="${view===k?'on':''}">${l}${k==='check'&&cnt?` <span class="badge">${cnt}</span>`:''}</button>`).join('');
@@ -1343,8 +1352,8 @@ const KD_LIB=[
  {cat:'Низ',g:'Мойка',n:'Мойка, 2 ящика',w:900,drawers:2,sink:1},
  {cat:'Низ',g:'Мойка',n:'Мойка, ящик с ведром',w:600,drawers:1,sink:1,bin:1},
  {cat:'Низ',g:'Ящики',n:'1 ящик (один фасад)',w:600,drawers:1},
- {cat:'Низ',g:'Ящики',n:'3 ящика',w:600,drawers:3},
  {cat:'Низ',g:'Ящики',n:'2 ящика',w:600,drawers:2},
+ {cat:'Низ',g:'Ящики',n:'3 ящика',w:600,drawers:3},
  {cat:'Низ',g:'Ящики',n:'4 ящика',w:400,drawers:4},
  {cat:'Низ',g:'Ящики',n:'3 ящика: маленький сверху',w:600,drawers:3},
  {cat:'Низ',g:'Ящики',n:'2 ящика + внутренний',w:600,drawers:2},
@@ -1352,85 +1361,114 @@ const KD_LIB=[
  {cat:'Низ',g:'Распашные',n:'Распашная, 2 двери',w:800,doors:2},
  {cat:'Низ',g:'Распашные',n:'Ящик + дверь',w:600,doors:1,drawers:1},
  {cat:'Низ',g:'Распашные',n:'Ящик + 2 двери',w:800,doors:2,drawers:1},
- {cat:'Верх',g:'Верхние',n:'Верхняя, 1 дверь',w:600,doors:1,upper:1},
- {cat:'Верх',g:'Верхние',n:'Верхняя, 2 двери',w:800,doors:2,upper:1},
- {cat:'Верх',g:'Верхние',n:'Верхняя с сушкой',w:800,doors:2,upper:1},
- {cat:'Верх',g:'Верхние',n:'Верхняя с вытяжкой',w:600,doors:2,upper:1},
+ {cat:'Низ',g:'Сушки и вёдра',n:'Сушка выкатная',w:600,doors:1,dry:1},
+ {cat:'Низ',g:'Сушки и вёдра',n:'Две выкатные сушки',w:800,doors:2,dry:2},
+ {cat:'Низ',g:'Сушки и вёдра',n:'Выдвижное ведро',w:400,doors:1,bin:1},
+ {cat:'Низ',g:'Под технику',n:'Под духовку, ящик сверху',w:600,doors:1,drawers:1},
+ {cat:'Низ',g:'Под технику',n:'Под духовку, ящик снизу',w:600,drawers:1,doors:1},
+ {cat:'Низ',g:'Под технику',n:'Под варочную, ящики',w:600,drawers:2},
+ {cat:'Низ',g:'Под технику',n:'Посудомойка (фасад)',w:600,doors:1},
+ {cat:'Верх',g:'Верхние',n:'Верхний, 1 дверь',w:600,doors:1,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Верхний, 2 двери',w:800,doors:2,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Под вытяжку, 1 дверь',w:600,doors:1,upper:1},
+ {cat:'Верх',g:'Верхние',n:'Под вытяжку, 2 двери',w:800,doors:2,upper:1},
+ {cat:'Верх',g:'Витрины',n:'Витрина, 1 дверь',w:600,doors:1,upper:1,glass:1},
+ {cat:'Верх',g:'Витрины',n:'Витрина, 2 двери',w:800,doors:2,upper:1,glass:1},
+ {cat:'Верх',g:'Сушки',n:'Сушка для посуды верхняя',w:600,doors:1,upper:1,dry:1},
+ {cat:'Верх',g:'Сушки',n:'Сушка + вытяжка',w:600,doors:1,upper:1,dry:1},
  {cat:'Пеналы',g:'Пеналы',n:'Пенал',w:600,doors:2,penal:1},
- {cat:'Пеналы',g:'Пеналы',n:'Пенал с духовкой',w:600,doors:2,penal:1},
- {cat:'Пеналы',g:'Пеналы',n:'Пенал с холодильником',w:600,doors:2,penal:1},
- {cat:'Антресоли',g:'Антресоли',n:'Антресоль',w:600,upper:1,ant:1},
- {cat:'Антресоли',g:'Антресоли',n:'Антресоль, 2 двери',w:800,doors:2,upper:1,ant:1}
+ {cat:'Пеналы',g:'Пеналы',n:'Пенал с полками',w:600,doors:2,penal:1},
+ {cat:'Пеналы',g:'Пеналы',n:'Пенал с выкатной колонной',w:600,doors:2,penal:1},
+ {cat:'Пеналы',g:'Колонны',n:'Пенал под духовку и СВЧ',w:600,doors:2,penal:1,oven:1},
+ {cat:'Пеналы',g:'Колонны',n:'Пенал под холодильник',w:600,doors:2,penal:1,fridge:1},
+ {cat:'Пеналы',g:'Колонны',n:'Пенал под холодильник, морозилка снизу',w:600,doors:2,penal:1,fridge:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна: 2 ящика, духовка, СВЧ',w:600,drawers:2,penal:1,oven:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна: дверца внизу, духовка, СВЧ',w:600,doors:1,penal:1,oven:1},
+ {cat:'Пеналы',g:'Колонны',n:'Колонна-витрина',w:600,doors:2,penal:1,glass:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними',w:600,doors:1,upper:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними, 2 двери',w:800,doors:2,upper:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над верхними, стекло',w:800,doors:2,upper:1,ant:1,glass:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль над пеналом',w:600,doors:2,penal:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль подъёмная',w:600,doors:1,penal:1,ant:1},
+ {cat:'Антресоли',g:'Антресоли',n:'Антресоль открытая',w:600,penal:1,ant:1,open:1}
 ];
-let KD=null,KD_SEL=null;
-function kdLoad(){try{KD=JSON.parse(localStorage.getItem('mebelkod-kitchen')||'null');}catch(e){}
+const KD_FAC=[
+ {n:'Дуб',c:'#c9a36b'},{n:'Белый',c:'#ece8df'},{n:'Крем',c:'#d9c9a8'},{n:'Графит',c:'#5b6166'},
+ {n:'Олива',c:'#8a9464'},{n:'Синий',c:'#6f8796'},{n:'Орех',c:'#8a6a4a'},{n:'Антрацит',c:'#33383c'},
+ {n:'Эмаль белая',c:'#f4f1ea'},{n:'Эмаль серая',c:'#b9b7b0'},{n:'Стекло',c:'#9fc3cf'},{n:'HPL камень',c:'#c8c2b6'}
+];
+const KD_BODY=[{n:'Светлый',c:'#efe8da'},{n:'Белый',c:'#f6f4ef'},{n:'Графит',c:'#5b6166'}];
+const KD_HANDLES=[
+ {id:'bar_h',n:'Накладная, горизонтально'},{id:'bar_v',n:'Накладная, вертикально'},
+ {id:'knob',n:'Ручка-кнопка'},{id:'milled',n:'Фрезерованная в фасаде'},
+ {id:'profile',n:'Профиль GOLA'},{id:'tipon',n:'Tip-on (нажатием)'},{id:'none',n:'Без ручки'}
+];
+const KD_HINGES=[{id:'blum',n:'Blum с доводчиком'},{id:'hettich',n:'Hettich с доводчиком'},{id:'tipon',n:'С Tip-on'}];
+const KD_SLIDES=[{id:'blum',n:'Blum Tandembox'},{id:'hettich',n:'Hettich InnoTech'},{id:'roller',n:'Роликовые'},{id:'hidden',n:'Скрытого монтажа'}];
+const KD_LIFTS=[{id:'gas',n:'Газлифт (пара)'},{id:'aventos',n:'Aventos HK'},{id:'folding',n:'Складной подъёмник'}];
+let KD=null,KD_SEL=null,KD_MODE='schema',KD_TAB='lib',KD3=null;
+function kdLoad(){
+ try{KD=JSON.parse(localStorage.getItem('mebelkod-kitchen')||'null');}catch(e){}
  if(!KD||!Array.isArray(KD.modules))KD={name:'Кухня',roomW:3000,modules:[]};
- if(!KD.roomW)KD.roomW=3000;}
-function kdSave(){try{localStorage.setItem('mebelkod-kitchen',JSON.stringify(KD));}catch(e){}}
-function kdNew(){if(!confirm('Начать новую кухню? Текущая схема будет очищена.'))return;KD={name:'Кухня',roomW:3000,modules:[]};KD_SEL=null;kdSave();render();}
+ KD.settings=Object.assign({roomW:KD.roomW||3000,roomH:2700,depth:600,upperDepth:350,thick:16,gap:2,plinth:100,top:38},KD.settings||{});
+ KD.roomW=KD.settings.roomW;
+ KD.modules.forEach(m=>{if(!m.mat)m.mat='#c9a36b';if(!m.body)m.body='#efe8da';if(!m.handle)m.handle='bar_h';if(!m.hinge)m.hinge='blum';if(!m.slide)m.slide='blum';if(!m.lift)m.lift='gas';});
+}
+function kdSave(){try{KD.settings.roomW=KD.roomW;localStorage.setItem('mebelkod-kitchen',JSON.stringify(KD));}catch(e){}}
+function kdNew(){if(!confirm('Начать новую кухню? Текущая схема будет очищена.'))return;KD={name:'Кухня',roomW:3000,settings:{roomW:3000,roomH:2700,depth:600,upperDepth:350,thick:16,gap:2,plinth:100,top:38},modules:[]};KD_SEL=null;kdSave();render();}
+function kdRow(L){return L.ant?'ant':L.penal?'tall':L.upper?'upper':'low';}
 function kdAdd(i){const L=KD_LIB[i];if(!L)return;
- const it={id:uid(),i,n:L.n,w:L.w,doors:L.doors||0,drawers:L.drawers||0,row:L.ant?'ant':L.penal?'tall':L.upper?'upper':'low',sink:L.sink?1:0,bin:L.bin?1:0};
- KD.modules.push(it);KD_SEL=it.id;kdSave();kdDraw();kdInsp();}
-function kdSel(id){KD_SEL=id;kdDraw();kdInsp();}
-function kdDel(){KD.modules=KD.modules.filter(m=>m.id!==KD_SEL);KD_SEL=null;kdSave();kdDraw();kdInsp();}
+ const it={id:uid(),i,n:L.n,w:L.w,doors:L.doors||0,drawers:L.drawers||0,row:kdRow(L),sink:L.sink?1:0,bin:L.bin?1:0,dry:L.dry||0,glass:L.glass?1:0,oven:L.oven?1:0,fridge:L.fridge?1:0,open:L.open?1:0,mat:'#c9a36b',body:'#efe8da',handle:'bar_h',hinge:'blum',slide:'blum',lift:'gas'};
+ KD.modules.push(it);KD_SEL=it.id;kdSave();kdDraw();kdInsp();
+ if(KD_MODE==='3d')kd3Build();}
+function kdSel(id){KD_SEL=id;kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
+function kdDel(){KD.modules=KD.modules.filter(m=>m.id!==KD_SEL);KD_SEL=null;kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdMove(d){const i=KD.modules.findIndex(m=>m.id===KD_SEL);if(i<0)return;const j=i+d;if(j<0||j>=KD.modules.length)return;
- const t=KD.modules[i];KD.modules[i]=KD.modules[j];KD.modules[j]=t;kdSave();kdDraw();kdInsp();}
+ const t=KD.modules[i];KD.modules[i]=KD.modules[j];KD.modules[j]=t;kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdH(m){return m.row==='tall'?2000:m.row==='ant'?300:m.row==='upper'?700:720;}
 function kdTotals(){let body=0,fac=0,edge=0,hinge=0,slide=0,legs=0;
- KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600,d=600;
+ const th=(KD.settings&&KD.settings.thick)||16,d=(KD.settings&&KD.settings.depth)||600;
+ KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600;
   body+=(2*h*d+2*w*d+w*h)/1e6;fac+=(w*h)/1e6;edge+=(2*(w+h))/1000;
-  hinge+=(m.doors||0)*2;slide+=m.drawers||0;legs+=m.row==='low'?4:0;});
- const p=(typeof DS_PRICE!=='undefined')?DS_PRICE:{ldsp_m2:0,facade_m2:0,pvc_m:0,hinge:0,slide:0,leg:0};
+  hinge+=m.doors?(m.doors*2):0;slide+=m.drawers||0;legs+=m.row==='low'?4:0;});
+ const p=(typeof DS_PRICE!=='undefined')?DS_PRICE:{};
  const sum=body*(p.ldsp_m2||0)+fac*(p.facade_m2||0)+edge*(p.pvc_m||0)+hinge*(p.hinge||0)+slide*(p.slide||0)+legs*(p.leg||0);
  return {body,fac,edge,hinge,slide,legs,sum};}
 function kdDraw(){
  const box=document.querySelector('#kdSvg');if(!box)return;
+ if(KD_MODE==='3d'){box.style.display='none';const c=document.querySelector('#kd3d');if(c)c.style.display='block';return;}
+ box.style.display='';const c3=document.querySelector('#kd3d');if(c3)c3.style.display='none';
  if(!KD)kdLoad();
  const s=0.1,pad=28,floor=330;
  const rows={low:[],tall:[],upper:[],ant:[]};
  KD.modules.forEach(m=>rows[m.row||'low'].push(m));
  const totalLow=rows.low.reduce((a,m)=>a+(m.w||600),0);
- const W=Math.max(KD.roomW||0,totalLow,1200)*s+pad*2;
- const H=390;
+ const W=Math.max(KD.roomW||0,totalLow,1200)*s+pad*2,H=390;
  let out=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
  out+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1114"/>`;
- out+=`<line x1="${pad}" y1="${floor}" x2="${W-pad}" y2="${floor}" stroke="#3a4a52" stroke-width="1"/>`;
- // комната
+ out+=`<line x1="${pad}" y1="${floor}" x2="${W-pad}" y2="${floor}" stroke="#3a4a52"/>`;
  out+=`<line x1="${pad}" y1="18" x2="${pad+(KD.roomW||0)*s}" y2="18" stroke="#5fd0dd" stroke-width="1.5"/>`;
  out+=`<text x="${pad+(KD.roomW||0)*s/2}" y="12" fill="#5fd0dd" font-size="10" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">комната ${KD.roomW||0} мм</text>`;
  const rect=(m,x,y,w,h)=>{
   const sel=m.id===KD_SEL;
   let r=`<g onclick="kdSel('${m.id}')" style="cursor:pointer">`;
-  r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(201,163,107,.09)" stroke="${sel?'#7fe3c3':'#c9a36b'}" stroke-width="${sel?2.2:1.2}"/>`;
+  r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${m.glass?'rgba(159,195,207,.18)':'rgba(201,163,107,.09)'}" stroke="${sel?'#7fe3c3':'#c9a36b'}" stroke-width="${sel?2.2:1.2}"/>`;
   const dr=m.drawers||0,doo=m.doors||0;
-  if(dr){const top=doo?h*0.72:0, step=(h-top)/dr;
-   for(let i=1;i<=dr;i++){const yy=y+top+step*i;if(yy<y+h-1)r+=`<line x1="${x}" y1="${yy}" x2="${x+w}" y2="${yy}" stroke="#c9a36b" stroke-width=".8"/>`;}}
+  if(dr){const top=doo?h*0.72:0,step=(h-top)/dr;for(let i=1;i<=dr;i++){const yy=y+top+step*i;if(yy<y+h-1)r+=`<line x1="${x}" y1="${yy}" x2="${x+w}" y2="${yy}" stroke="#c9a36b" stroke-width=".8"/>`;}}
   if(doo){for(let i=1;i<doo;i++){const xx=x+w*i/doo;r+=`<line x1="${xx}" y1="${doo&&dr?y+h*0.72:y}" x2="${xx}" y2="${y+h}" stroke="#c9a36b" stroke-width=".8"/>`;}}
-  if(m.sink){const sw=Math.min(w*.7,52),sh=Math.min(h*.35,26);r+=`<rect x="${x+(w-sw)/2}" y="${y+8}" width="${sw}" height="${sh}" rx="3" fill="none" stroke="#8fa3ac" stroke-width="1"/>`;}
-  if(m.bin){r+=`<circle cx="${x+w/2}" cy="${y+h-24}" r="8" fill="none" stroke="#8fa3ac" stroke-width="1"/><line x1="${x+w/2-3}" y1="${y+h-24}" x2="${x+w/2+3}" y2="${y+h-24}" stroke="#8fa3ac"/>`;}
-  r+=`</g>`;
-  return r;
- };
- const drawRow=(list,bottomY)=>{
-  let x=pad;
-  list.forEach(m=>{const h=kdH(m)*s;out+=rect(m,x,bottomY-h,(m.w||600)*s,h);x+=(m.w||600)*s;});
-  return x;
- };
- drawRow(rows.tall,floor);
- drawRow(rows.low,floor);
- drawRow(rows.upper,floor-1450*s);
- drawRow(rows.ant,floor-(2150)*s);
- // размерная цепь по нижнему ряду
- let x=pad;
- const chain=rows.low.length?rows.low:[...rows.tall];
+  if(m.sink){const sw=Math.min(w*.7,52),sh=Math.min(h*.35,26);r+=`<rect x="${x+(w-sw)/2}" y="${y+8}" width="${sw}" height="${sh}" rx="3" fill="none" stroke="#8fa3ac"/>`;}
+  if(m.bin){r+=`<circle cx="${x+w/2}" cy="${y+h-24}" r="8" fill="none" stroke="#8fa3ac"/><line x1="${x+w/2-3}" y1="${y+h-24}" x2="${x+w/2+3}" y2="${y+h-24}" stroke="#8fa3ac"/>`;}
+  if(m.glass){r+=`<line x1="${x+6}" y1="${y+6}" x2="${x+w-6}" y2="${y+h-6}" stroke="#9fc3cf" stroke-width=".7"/>`;}
+  r+=`</g>`;return r;};
+ const drawRow=(list,bottomY)=>{let x=pad;list.forEach(m=>{const h=kdH(m)*s;out+=rect(m,x,bottomY-h,(m.w||600)*s,h);x+=(m.w||600)*s;});return x;};
+ drawRow(rows.tall,floor);drawRow(rows.low,floor);drawRow(rows.upper,floor-1450*s);drawRow(rows.ant,floor-2150*s);
+ let x=pad;const chain=rows.low.length?rows.low:[...rows.tall];
  chain.forEach(m=>{const w=(m.w||600)*s;
   out+=`<line x1="${x}" y1="${floor+10}" x2="${x+w}" y2="${floor+10}" stroke="#5a6b74"/>`;
   out+=`<line x1="${x}" y1="${floor+6}" x2="${x}" y2="${floor+14}" stroke="#5a6b74"/><line x1="${x+w}" y1="${floor+6}" x2="${x+w}" y2="${floor+14}" stroke="#5a6b74"/>`;
-  out+=`<text x="${x+w/2}" y="${floor+24}" fill="#9fb3bc" font-size="9" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${m.w||600}</text>`;
-  x+=w;});
- if(chain.length){out+=`<text x="${x+6}" y="${floor+24}" fill="#e3b45f" font-size="10" font-family="ui-monospace,Consolas,monospace">= ${x-pad>0?Math.round((x-pad)/s):0} мм</text>`;}
- out+=`</svg>`;
- box.innerHTML=out;
+  out+=`<text x="${x+w/2}" y="${floor+24}" fill="#9fb3bc" font-size="9" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${m.w||600}</text>`;x+=w;});
+ if(chain.length)out+=`<text x="${Math.min(x+6,W-8)}" y="${floor+24}" text-anchor="end" fill="#e3b45f" font-size="10" font-family="ui-monospace,Consolas,monospace">всего ${Math.round((x-pad)/s)} мм</text>`;
+ out+=`</svg>`;box.innerHTML=out;
  const tt=document.querySelector('#kdTotal');
  if(tt){const t=kdTotals();tt.innerHTML=`ЛДСП ${t.body.toFixed(2)} м² · фасады ${t.fac.toFixed(2)} м² · кромка ${t.edge.toFixed(1)} м · петли ${t.hinge} · направляющие ${t.slide} · ножки ${t.legs} <b>· ${t.sum?t.sum.toLocaleString('ru')+' ₽':'цена не задана'}</b>`;}
 }
@@ -1442,11 +1480,15 @@ function kdInsp(){
   <label>Ширина <input type="number" value="${m.w}" oninput="kdSet('w',this.value)"></label>
   <label>Двери <input type="number" value="${m.doors||0}" oninput="kdSet('doors',this.value)"></label>
   <label>Ящики <input type="number" value="${m.drawers||0}" oninput="kdSet('drawers',this.value)"></label>
+  <label>Ручка <select onchange="kdSet('handle',this.value)">${KD_HANDLES.map(h=>`<option value="${h.id}" ${m.handle===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
+  <label>Петли <select onchange="kdSet('hinge',this.value)">${KD_HINGES.map(h=>`<option value="${h.id}" ${m.hinge===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
   <button class="sm" data-kd="left">◀</button><button class="sm" data-kd="right">▶</button><button class="sm" data-kd="del">Удалить</button>`;
 }
-function kdSet(f,v){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;const n=+v;if(!isFinite(n))return;
- if(f==='w')m.w=Math.max(200,Math.min(1600,Math.round(n)));else m[f]=Math.max(0,Math.min(6,Math.round(n)));
- kdSave();kdDraw();}
+function kdSet(f,v){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;
+ if(f==='w'){const n=+v;if(isFinite(n))m.w=Math.max(200,Math.min(1600,Math.round(n)));}
+ else if(f==='doors'||f==='drawers'){const n=+v;if(isFinite(n))m[f]=Math.max(0,Math.min(6,Math.round(n)));}
+ else m[f]=v;
+ kdSave();kdDraw();kdInsp();if(KD_MODE==='3d')kd3Build();}
 function kdCsv(){
  const rows=[['Модуль','Ряд','Ширина, мм','Высота, мм','Двери','Ящики','ЛДСП, м²','Фасад, м²','Кромка, м','Петли','Направляющие','Ножки','Цена']];
  KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600,d=600;
@@ -1458,28 +1500,105 @@ function kdCsv(){
 }
 function kdKp(){
  const t=kdTotals();
- const list=KD.modules.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.w}×${kdH(m)}</td><td>${m.doors||0}</td><td>${m.drawers||0}</td></tr>`).join('');
+ const list=KD.modules.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.w}×${kdH(m)}</td><td>${m.doors||0}</td><td>${m.drawers||0}</td><td>${KD_HANDLES.find(h=>h.id===m.handle)?.n||''}</td></tr>`).join('');
  openModal(`<h2>КП · ${esc(KD.name||'Кухня')}</h2><p class="hint">Предварительный расчёт. Цены задаются в прайсе, сейчас ${t.sum?'':'не заданы'}.</p>
-  <div style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th>Модуль</th><th>Размер</th><th>Двери</th><th>Ящики</th></tr></thead><tbody>${list}</tbody></table></div>
+  <div style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th>Модуль</th><th>Размер</th><th>Двери</th><th>Ящики</th><th>Ручка</th></tr></thead><tbody>${list}</tbody></table></div>
   <p class="kdtotal">ЛДСП ${t.body.toFixed(2)} м² · фасады ${t.fac.toFixed(2)} м² · кромка ${t.edge.toFixed(1)} м · петли ${t.hinge} · направляющие ${t.slide} · ножки ${t.legs}</p>
   <p style="font:700 18px system-ui">Итого: ${t.sum?t.sum.toLocaleString('ru')+' ₽':'цена не задана'}</p>
   <div class="mbtns"><button class="pri" onclick="window.print()">🖨 Печать / PDF</button><button data-act="close">Закрыть</button></div>`);
 }
+function kdPane(){
+ const el=document.querySelector('#kdPane');if(!el)return;
+ const m=KD.modules.find(x=>x.id===KD_SEL);
+ if(KD_TAB==='lib'){
+  const cats=[...new Set(KD_LIB.map(x=>x.cat))];
+  el.innerHTML=cats.map(c=>`<div class="kdgroup">${esc(c)}</div>`+KD_LIB.map((x,i)=>x.cat===c?`<button class="kdcard" data-kd="add" data-i="${i}"><b>${esc(x.n)}</b><small>${x.w} мм</small></button>`:'').join('')).join('');
+ }else if(KD_TAB==='mat'){
+  el.innerHTML=`<p class="hint">${m?('Модуль: '+esc(m.n)):'Выберите модуль — материал применится к нему.'}</p>
+   <div class="kdgroup">Фасады</div><div class="kdcards">${KD_FAC.map(f=>`<button class="kdcard ${m&&m.mat===f.c?'on':''}" data-kd="mat" data-c="${f.c}"><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${f.c};border:1px solid rgba(0,0,0,.4)"></i> ${f.n}</button>`).join('')}</div>
+   <div class="kdgroup">Корпус</div><div class="kdcards">${KD_BODY.map(b=>`<button class="kdcard ${m&&m.body===b.c?'on':''}" data-kd="body" data-c="${b.c}"><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${b.c};border:1px solid rgba(0,0,0,.4)"></i> ${b.n}</button>`).join('')}</div>`;
+ }else if(KD_TAB==='fit'){
+  el.innerHTML=`<p class="hint">${m?('Модуль: '+esc(m.n)):'Выберите модуль — фурнитура применится к нему.'}</p>
+   <label class="f"><span>Ручка</span><select data-kdf="handle">${KD_HANDLES.map(h=>`<option value="${h.id}" ${m&&m.handle===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
+   <label class="f"><span>Петли</span><select data-kdf="hinge">${KD_HINGES.map(h=>`<option value="${h.id}" ${m&&m.hinge===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
+   <label class="f"><span>Направляющие</span><select data-kdf="slide">${KD_SLIDES.map(h=>`<option value="${h.id}" ${m&&m.slide===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
+   <label class="f"><span>Подъёмник</span><select data-kdf="lift">${KD_LIFTS.map(h=>`<option value="${h.id}" ${m&&m.lift===h.id?'selected':''}>${h.n}</option>`).join('')}</select></label>
+   <div class="kdgroup">Ножки и цоколь</div><p class="hint">Ножки 4 шт на нижний модуль; цоколь ${KD.settings.plinth} мм с отступом 60 мм — в «Параметрах».</p>`;
+ }else{
+  const st=KD.settings;
+  el.innerHTML=`<div class="d3g" style="grid-template-columns:1fr 1fr">
+   <label>Ширина комнаты<input type="number" data-kds="roomW" value="${st.roomW}"></label>
+   <label>Высота комнаты<input type="number" data-kds="roomH" value="${st.roomH}"></label>
+   <label>Глубина низ<input type="number" data-kds="depth" value="${st.depth}"></label>
+   <label>Глубина верх<input type="number" data-kds="upperDepth" value="${st.upperDepth}"></label>
+   <label>Толщина ЛДСП<input type="number" data-kds="thick" value="${st.thick}"></label>
+   <label>Зазор фасадов<input type="number" data-kds="gap" value="${st.gap}"></label>
+   <label>Цоколь, мм<input type="number" data-kds="plinth" value="${st.plinth}"></label>
+   <label>Столешница, мм<input type="number" data-kds="top" value="${st.top}"></label></div>
+   <p class="hint">Цены — в прайсе (пока нули). Итог по материалам и фурнитуре считается автоматически.</p>`;
+ }
+}
+function kd3Stop(){if(KD3){cancelAnimationFrame(KD3.raf);KD3.renderer.dispose();KD3=null;}}
+function kd3Build(){
+ const host=document.querySelector('#kd3d');if(!host)return;
+ kd3Stop();
+ loadThree().then(()=>{
+  host.innerHTML='';const TH=THREE,s=1/1000;
+  const renderer=new TH.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
+  const scene=new TH.Scene();scene.background=new TH.Color(0x0b1114);
+  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.8));const dl=new TH.DirectionalLight(0xfff3e2,1);dl.position.set(2,6,4);scene.add(dl);
+  const cam=new TH.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.01,100);
+  const rows={low:[],tall:[],upper:[],ant:[]};KD.modules.forEach(m=>rows[m.row||'low'].push(m));
+  const base={low:0,tall:0,upper:1.45,ant:2.15};
+  const dOver={low:KD.settings.depth,upper:KD.settings.upperDepth,tall:KD.settings.depth,ant:KD.settings.upperDepth};
+  let cx=0;
+  rows.tall.forEach(m=>{kd3Box(scene,TH,m,cx,base.tall,dOver.tall,s);cx+=m.w*s;});
+  cx=0;rows.low.forEach(m=>{kd3Box(scene,TH,m,cx,base.low,dOver.low,s);cx+=m.w*s;});
+  cx=0;rows.upper.forEach(m=>{kd3Box(scene,TH,m,cx,base.upper,dOver.upper,s);cx+=m.w*s;});
+  cx=0;rows.ant.forEach(m=>{kd3Box(scene,TH,m,cx,base.ant,dOver.ant,s);cx+=m.w*s;});
+  const rowW=k=>rows[k].reduce((a,m)=>a+(m.w||600)*s,0);
+  const totalW=Math.max(rowW('low'),rowW('tall'),rowW('upper'),rowW('ant'),1);
+  let az=0.7,el=0.35,dist=Math.max(2.4,totalW*1.55);
+  const tgt=new TH.Vector3(totalW/2,0.85,0.3);
+  const upd=()=>{cam.position.set(tgt.x+dist*Math.sin(az)*Math.cos(el),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(tgt);};
+  upd();
+  let drag=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
+  renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag.x)*0.008;el=Math.max(0.05,Math.min(1.2,el+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY};upd();});
+  renderer.domElement.addEventListener('pointerup',()=>{drag=null;});
+  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(1.5,Math.min(12,dist*(1+e.deltaY*0.001)));upd();},{passive:false});
+  const loop=()=>{renderer.render(scene,cam);KD3.raf=requestAnimationFrame(loop);};
+  KD3={renderer,raf:0};loop();
+ }).catch(()=>{host.innerHTML='<p class="hint" style="padding:16px">3D-модуль не загрузился — нужен интернет.</p>';});
+}
+function kd3Box(scene,TH,m,x,y,depth,s){
+ const w=m.w*s,h=kdH(m)*s,d=depth*s;
+ const body=new TH.Mesh(new TH.BoxGeometry(w,h,d),new TH.MeshStandardMaterial({color:new TH.Color(m.body||'#efe8da'),roughness:.75}));
+ body.position.set(x+w/2,y+h/2,d/2);scene.add(body);
+ const fac=new TH.Mesh(new TH.BoxGeometry(Math.max(.01,w-.008),Math.max(.01,h-.008),.016),new TH.MeshStandardMaterial({color:new TH.Color(m.mat||'#c9a36b'),roughness:.55}));
+ fac.position.set(x+w/2,y+h/2,d+.008);scene.add(fac);
+ if(m.glass){fac.material.transparent=true;fac.material.opacity=.45;}
+ if(m.row==='low'){const pl=new TH.Mesh(new TH.BoxGeometry(Math.max(.01,w-.04),.02,.02),new TH.MeshStandardMaterial({color:0x222222}));pl.position.set(x+w/2,.02,d+.02);scene.add(pl);}
+}
 function renderKitchen(){
  kdLoad();
- const cats=[...new Set(KD_LIB.map(m=>m.cat))];
- const lib=cats.map(c=>`<div class="kdgroup">${esc(c)}</div><div class="kdcards">${KD_LIB.map((m,i)=>m.cat===c?`<button class="kdcard" data-kd="add" data-i="${i}"><b>${esc(m.n)}</b><small>${m.w} мм</small></button>`:'').join('')}</div>`).join('');
- main().innerHTML=`<section class="card"><div class="kdbar"><div><h2 style="margin:0">Дизайнер · конфигуратор кухни</h2><p class="muted" style="margin:2px 0 0">Расставьте модули — посчитаем материалы, фурнитуру и цену. Это прикидка, не чертёж.</p></div>
-   <div class="row" style="margin-left:auto"><input id="kdName" type="text" value="${esc(KD.name||'Кухня')}" title="Название"><label class="chk">Комната, мм <input id="kdRoom" type="number" value="${KD.roomW||3000}" style="width:90px"></label>
-   <button class="sm" data-kd="new">Новая кухня</button><button class="sm" data-kd="save">Сохранить</button><button class="sm" data-kd="csv">Excel</button><button class="sm" data-kd="pdf">PDF</button><button class="pri sm" data-kd="kp">КП клиенту</button></div></div>
-  <div class="kdgrid"><div class="kdstage"><div class="kdgroup" style="margin-top:0">Схема</div><div class="kdinsp" id="kdInsp"></div><div id="kdSvg" class="kdsvgwrap"></div><div class="kdtotal" id="kdTotal"></div></div>
-   <aside class="kdlib"><h3 style="margin:0 0 6px">Библиотека модулей</h3>${lib}</aside></div></section>`;
+ main().innerHTML=`<section class="card"><div class="kdbar"><div><h2 style="margin:0">Дизайнер · конфигуратор кухни</h2><p class="muted" style="margin:2px 0 0">Схема, 3D, библиотека, материалы и фурнитура. Это прикидка, не чертёж.</p></div>
+   <div class="row" style="margin-left:auto"><input id="kdName" type="text" value="${esc(KD.name||'Кухня')}" title="Название">
+   <label class="chk">Комната, мм <input id="kdRoom" type="number" value="${KD.roomW||3000}" style="width:90px"></label>
+   <button class="sm ${KD_MODE==='schema'?'pri':''}" data-kd="mode-schema">Схема</button><button class="sm ${KD_MODE==='3d'?'pri':''}" data-kd="mode-3d">3D</button>
+   <button class="sm" data-kd="new">Новая</button><button class="sm" data-kd="save">Сохранить</button><button class="sm" data-kd="csv">Excel</button><button class="sm" data-kd="pdf">PDF</button><button class="pri sm" data-kd="kp">КП клиенту</button></div></div>
+  <div class="kdgrid"><div class="kdstage"><div class="kdgroup" style="margin-top:0">${KD_MODE==='3d'?'3D · вращайте мышью':'Схема'}</div><div class="kdinsp" id="kdInsp"></div><div id="kdSvg" class="kdsvgwrap"></div><div id="kd3d" class="kd3dwrap" style="${KD_MODE==='3d'?'':'display:none'}"></div><div class="kdtotal" id="kdTotal"></div></div>
+   <aside class="kdlib"><div class="kdtabs">${[['lib','Библиотека'],['mat','Материалы'],['fit','Фурнитура'],['set','Параметры']].map(([k,n])=>`<button data-kdt="${k}" class="${KD_TAB===k?'on':''}">${n}</button>`).join('')}</div><div id="kdPane"></div></aside></div></section>`;
  const name=document.querySelector('#kdName'),room=document.querySelector('#kdRoom');
  if(name)name.oninput=()=>{KD.name=name.value;kdSave();};
- if(room)room.oninput=()=>{const v=+room.value;if(isFinite(v)){KD.roomW=Math.max(600,v);kdSave();kdDraw();}};
- kdDraw();kdInsp();
+ if(room)room.oninput=()=>{const v=+room.value;if(isFinite(v)){KD.roomW=Math.max(600,v);KD.settings.roomW=KD.roomW;kdSave();kdDraw();if(KD_MODE==='3d')kd3Build();}};
+ kdPane();kdDraw();kdInsp();
+ if(KD_MODE==='3d')kd3Build();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-kd]');if(!b)return;const a=b.dataset.kd;
+document.addEventListener('click',e=>{
+ const tab=e.target.closest('[data-kdt]');
+ if(tab){KD_TAB=tab.dataset.kdt;document.querySelectorAll('[data-kdt]').forEach(b=>b.classList.toggle('on',b===tab));kdPane();return;}
+ const b=e.target.closest('[data-kd]');if(!b)return;const a=b.dataset.kd;
  if(a==='add')kdAdd(+b.dataset.i);
  else if(a==='new')kdNew();
  else if(a==='save'){kdSave();const t=document.querySelector('#kdTotal');if(t)t.insertAdjacentHTML('beforeend',' <span style="color:#7fe3c3">сохранено</span>');}
@@ -1489,6 +1608,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-kd]');if(!
  else if(a==='del')kdDel();
  else if(a==='left')kdMove(-1);
  else if(a==='right')kdMove(1);
+ else if(a==='mode-schema'){KD_MODE='schema';kd3Stop();render();}
+ else if(a==='mode-3d'){KD_MODE='3d';kdDraw();kd3Build();render();}
+ else if(a==='mat'||a==='body'){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;m[a==='mat'?'mat':'body']=b.dataset.c;kdSave();kdDraw();kdPane();if(KD_MODE==='3d')kd3Build();}
+});
+document.addEventListener('change',e=>{
+ const s=e.target.closest('[data-kdf]');if(s){const m=KD.modules.find(x=>x.id===KD_SEL);if(!m)return;m[s.dataset.kdf]=s.value;kdSave();kdInsp();if(KD_MODE==='3d')kd3Build();return;}
+ const g=e.target.closest('[data-kds]');if(g){const v=+g.value;if(!isFinite(v))return;KD.settings[g.dataset.kds]=Math.max(0,v);if(g.dataset.kds==='roomW')KD.roomW=v;kdSave();kdDraw();if(KD_MODE==='3d')kd3Build();}
 });
 
 /* ---------- события ---------- */
