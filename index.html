@@ -1214,6 +1214,7 @@ function start3D(el,list){
  const scene=new TH.Scene();scene.background=new TH.Color(0x0a1013);const cam=new TH.PerspectiveCamera(55,el.clientWidth/el.clientHeight,.01,200);
  scene.add(new TH.HemisphereLight(0xffffff,0x41515a,.6));const dlt=new TH.DirectionalLight(0xfff3e2,1.05);dlt.position.set(3,18,4);dlt.castShadow=true;dlt.shadow.mapSize.set(2048,2048);dlt.shadow.bias=-.0008;dlt.shadow.camera.near=1;dlt.shadow.camera.far=40;dlt.shadow.camera.left=-20;dlt.shadow.camera.right=20;dlt.shadow.camera.top=20;dlt.shadow.camera.bottom=-20;scene.add(dlt);scene.add(dlt.target);const fill=new TH.DirectionalLight(0xdfe9f2,.38);fill.position.set(-8,6,-7);scene.add(fill);scene.add(new TH.AmbientLight(0xffffff,.14));
  const labels=[],walls=[],pick=[];let selG=null;let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9,Hmax=0;
+ const edgeRoom=new TH.LineBasicMaterial({color:0x2b3238,transparent:true,opacity:.75});
  const R=rooms.map((r,ri)=>{const p=r.p,{pts}=plan(p),n=p.walls.length,open=isOpen(p),cp=open?pts:pts.slice(0,n),th=(num(p.thick)||150)*s;
   let cx=0,cz=0;cp.forEach(q=>{cx+=q[0];cz+=q[1];});cx/=cp.length;cz/=cp.length;
   const rot=(r.rot||0)*Math.PI/180,c=Math.cos(rot),sn=Math.sin(rot),ox=r.x||0,oz=r.z||0;
@@ -1223,7 +1224,7 @@ function start3D(el,list){
   return{ri,p,pts,n,open,th,cx,cz,c,sn,gx,gz,g,W2,rot};});
  R.forEach(o=>{const p=o.p;
   if(!o.open){const shape=new TH.Shape();o.pts.slice(0,o.n).forEach((q,i)=>i?shape.lineTo(q[0]*s,-q[1]*s):shape.moveTo(q[0]*s,-q[1]*s));
-   const floor=new TH.Mesh(new TH.ShapeGeometry(shape),new TH.MeshStandardMaterial({map:floorTex(),roughness:.82,metalness:0,side:TH.DoubleSide}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;o.g.add(floor);}
+   const floor=new TH.Mesh(new TH.ShapeGeometry(shape),new TH.MeshStandardMaterial({map:floorTex(),roughness:.82,metalness:0,side:TH.DoubleSide}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;o.g.add(floor);floor.add(new TH.LineSegments(new TH.EdgesGeometry(floor.geometry),edgeRoom));}
   else{const gs=Math.ceil(Math.max(...o.pts.map(q=>Math.hypot(q[0]-o.cx,q[1]-o.cz)))*4*s*2),gh=new TH.GridHelper(gs,gs*2,0x94a3b8,0xcbd5e1);gh.position.set(o.cx*s,0,o.cz*s);o.g.add(gh);}
   o.pts.slice(0,o.n).forEach(q=>{const w=o.W2(q[0],q[1]);X0=Math.min(X0,w.x);X1=Math.max(X1,w.x);Z0=Math.min(Z0,w.z);Z1=Math.max(Z1,w.z);});
   Hmax=Math.max(Hmax,...p.walls.map(wall=>wallH(p,wall)));});
@@ -1247,7 +1248,7 @@ function start3D(el,list){
    const bbMat=new TH.MeshStandardMaterial({color:0xe8e1d4,roughness:.7,metalness:0});
    for(let a=0;a<ux.length-1;a++){const x0=ux[a],x1=ux[a+1];if(holes.some(q=>q.y0<15&&q.y1>15&&x1>q.x0&&x0<q.x1))continue;
     const bb=new TH.Mesh(new TH.BoxGeometry((x1-x0)*s,.075,.012),bbMat);bb.position.set((x0+x1)/2*s,.0375,.006);g.add(bb);}
-   const edge=[[0,0],[L,0],[L,H],[0,H],[0,0]].map(q=>new TH.Vector3(q[0]*s,q[1]*s,.001));const wl=new TH.Line(new TH.BufferGeometry().setFromPoints(edge),new TH.LineBasicMaterial({color:0x93a6b0,transparent:true}));g.add(wl);
+   const edge=[[0,0],[L,0],[L,H],[0,H],[0,0]].map(q=>new TH.Vector3(q[0]*s,q[1]*s,.001));const wl=new TH.LineLoop(new TH.BufferGeometry().setFromPoints(edge),edgeRoom);g.add(wl);
    const items=new TH.Group();g.add(items);
    w.items.forEach((it,ii)=>{if(!placed(it))return;const tt=T[it.type],q=geom(it,L,H),col=new TH.Color(tt.col),before=items.children.length;
     if(tt.open){const hp=new TH.Mesh(new TH.PlaneGeometry(q.w*s,q.h*s),new TH.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:TH.DoubleSide}));hp.position.set(q.cx*s,q.cy*s,.004);items.add(hp);
