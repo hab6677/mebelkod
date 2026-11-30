@@ -127,6 +127,9 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3prow.sel{background:#12232c;border-bottom-color:#2f6d8f}
 .d3prow.sel b{color:#7fc7e8}
 .d3psel{font:600 10.5px system-ui;color:#7fc7e8;min-height:12px;margin:2px 0 4px}
+.d3mat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.d3mat label{display:flex;align-items:center;gap:4px;font:600 10.5px system-ui;color:#9fb3bc}
+.d3mat input[type=color]{width:34px;height:22px;padding:0;border:1px solid #2d3b43;background:#0e1619;border-radius:4px}
 .d3prow input{width:38px;flex:0 0 38px;background:#0e1619;border:1px solid #2d3b43;color:#e6eef1;border-radius:3px;padding:1px 2px;font:600 10px ui-monospace,Consolas,monospace;text-align:center}
 .d3prow i{font-style:normal;color:#7d8f98}
 .d3obj label{display:flex;flex-direction:column;font-size:10px;color:#9fb3bc;gap:2px}
@@ -1323,6 +1326,39 @@ function start3D(el,list){
  const rmStore=()=>{try{return JSON.parse(localStorage.getItem('mebelkod-room-modules')||'{}');}catch(e){return {};}};
  const rmSaveStore=v=>{try{localStorage.setItem('mebelkod-room-modules',JSON.stringify(v));}catch(e){}};
  const rmData=rmStore();
+ const rmTexStore=()=>{try{return JSON.parse(localStorage.getItem('mebelkod-textures')||'{}');}catch(e){return {};}};
+ const TEXD=rmTexStore(),texCache={};
+ const rmGetTex=id=>{if(!id||!TEXD[id])return null;if(texCache[id])return texCache[id];
+  const t=new TH.TextureLoader().load(TEXD[id]);t.wrapS=t.wrapT=TH.RepeatWrapping;texCache[id]=t;return t;};
+ const rmTexFromFile=f=>new Promise(res=>{const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,512/Math.max(img.width,img.height)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+   res(c.toDataURL('image/jpeg',.85));};
+  img.onerror=()=>{URL.revokeObjectURL(u);res(null);};img.src=u;});
+ const rmMatUI=(it,pn)=>{
+  const box=document.querySelector('#rmMat');if(!box)return;
+  if(!pn){box.innerHTML='';return;}
+  const col=(it.pcol&&it.pcol[pn])||(pn.indexOf('Фасад')===0?(it.mat||'#c9a36b'):pn.indexOf('Задняя')===0?'#d7cfc0':(it.body||'#efe8da'));
+  box.innerHTML='<div class="d3mat"><label>Цвет<input type="color" id="rmPCol" value="'+col+'"></label>'
+   +'<button class="sm" data-tx="set">Текстура…</button>'
+   +((it.ptex&&it.ptex[pn])?'<button class="sm" data-tx="clear">Без текстуры</button>':'')+'</div>';
+  const ci=box.querySelector('#rmPCol');
+  if(ci)ci.oninput=e=>{it.pcol=it.pcol||{};it.pcol[pn]=e.target.value;
+   const gr=rmGroups[it.id];
+   if(gr)gr.g.traverse(o=>{if(o.isMesh&&o.userData.pn===pn&&o.material&&!o.material.map)o.material.color.set(e.target.value);});
+   rmPersist();};
+  box.onclick=async e=>{const b=e.target.closest('[data-tx]');if(!b)return;
+   if(b.dataset.tx==='clear'){if(it.ptex)delete it.ptex[pn];rmRebuild(it);rmPersist();rmPaint(it,pn);return;}
+   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+   inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;
+    const url=await rmTexFromFile(f);if(!url)return;
+    const id='t'+uid(),st=rmTexStore();st[id]=url;
+    try{localStorage.setItem('mebelkod-textures',JSON.stringify(st));}catch(err){alert('Не хватило места под текстуру');return;}
+    TEXD[id]=url;it.ptex=it.ptex||{};it.ptex[pn]=id;
+    rmRebuild(it);rmPersist();rmPaint(it,pn);};
+   inp.click();};
+ };
  const rmPaint=(it,pn)=>{
   Object.values(rmGroups).forEach(gr=>gr.g.traverse(o=>{
    if(o.isMesh&&o.userData.pn&&o.material&&o.material.emissive)o.material.emissive.set(0x000000);
@@ -1335,6 +1371,7 @@ function start3D(el,list){
   const cap=document.querySelector('#rmSelPanel');
   if(cap){const pnl=it&&rmPanels(it).find(x=>x.n===rmSelPanel);
    cap.textContent=pnl?('Панель: '+pnl.n+' — '+pnl.t+' мм'):'';}
+  rmMatUI(it,rmSelPanel);
   document.querySelectorAll('#r3info .d3prow').forEach(r=>{
    const inp=r.querySelector('[data-pt]');if(inp)r.classList.toggle('sel',inp.dataset.pt===rmSelPanel);});
  };
@@ -1350,6 +1387,7 @@ function start3D(el,list){
    +'<div class="d3g"><label>Ш<input type="number" data-rmf="w" value="'+it.w+'"></label><label>Г<input type="number" data-rmf="d" value="'+it.d+'"></label><label>В<input type="number" data-rmf="h" value="'+it.h+'"></label>'
    +'<label>X<input type="number" data-rmf="x" value="'+Math.round(it.x)+'"></label><label>Z<input type="number" data-rmf="z" value="'+Math.round(it.z)+'"></label><label>∠<input type="number" data-rmf="rot" value="'+Math.round(it.rot||0)+'"></label></div>'
    +'<div class="d3psel" id="rmSelPanel"></div>'
+   +'<div id="rmMat"></div>'
    +'<div class="d3g"><label>Толщина<input type="number" data-rmf="thick" value="'+(it.thick||16)+'"></label></div>'
    +'<div class="d3plist">'+rmRows(it)+'</div>'
    +'<div class="d3b"><button class="sm" data-rm="rl">−90°</button><button class="sm" data-rm="rr">+90°</button><button class="sm" data-rm="del">Удалить</button></div></div>';
@@ -1410,7 +1448,9 @@ function start3D(el,list){
   const g=new TH.Group();g.userData.rmId=it.id;scene.add(g);
   const edgeMat=new TH.LineBasicMaterial({color:0x2b3238,transparent:true,opacity:.5});
   rmPanels(it).forEach(pn=>{
-   const mat=new TH.MeshStandardMaterial({color:new TH.Color(pn.mat),roughness:.62,metalness:.02});
+   const tx=(it.ptex&&it.ptex[pn.n])?rmGetTex(it.ptex[pn.n]):null;
+   const col=(it.pcol&&it.pcol[pn.n])||pn.mat;
+   const mat=new TH.MeshStandardMaterial({color:new TH.Color(tx?'#ffffff':col),map:tx||null,roughness:.62,metalness:.02});
    const geo=new TH.BoxGeometry((pn.x1-pn.x0)*s,(pn.y1-pn.y0)*s,(pn.z1-pn.z0)*s);
    const mesh=new TH.Mesh(geo,mat);
    mesh.position.set((pn.x0+pn.x1)/2*s,(pn.y0+pn.y1)/2*s,(pn.z0+pn.z1)/2*s);
