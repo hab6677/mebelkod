@@ -1587,6 +1587,30 @@ function kdSmeta(){
  const sum=rows.reduce((a,[,q,c])=>a+q*c,0);
  return {rows,sum};
 }
+function kdCutRows(){
+ const rows=[],T=KD.settings.thick||16,BT=3;
+ KD.modules.forEach(m=>{
+  const w=m.w,h=kdH(m),d=m.d||600,t=T,bt=BT;
+  const push=(n,a,b,q,mat)=>rows.push({m:m.n,n,w:Math.max(1,Math.round(a)),h:Math.max(1,Math.round(b)),q,mat});
+  push('Боковина',h,d,2,'ЛДСП '+t);
+  push('Дно',w-2*t,d,1,'ЛДСП '+t);
+  push('Верх',w-2*t,d,1,'ЛДСП '+t);
+  push('Задняя стенка',w,h,1,'ХДФ '+bt);
+  for(let i=0;i<(m.shelves||0);i++)push('Полка '+(i+1),w-2*t,d-20,1,'ЛДСП '+t);
+  if(m.doors){const fw=(w-2*t-2)/Math.max(1,m.doors);for(let i=0;i<m.doors;i++)push('Фасад '+(i+1),fw,h-4,1,'Фасад '+m.mat);}
+  if(m.drawers){const N=m.drawers,fh=(h-2*t)/N;
+   for(let i=0;i<N;i++)push('Фасад ящика '+(i+1),w-4,fh-4,1,'Фасад '+m.mat);
+   push('Корпус ящика',w-2*t-26,fh-60,N,'ЛДСП '+t);
+   push('Дно ящика',w-2*t-30,fh-64,N,'ХДФ '+bt);
+  }
+ });
+ return rows;
+}
+function kdCut(){
+ const rows=kdCutRows();
+ const csv=['Модуль;Деталь;Ширина;Высота;Кол-во;Материал'].concat(rows.map(r=>[r.m,r.n,r.w,r.h,r.q,r.mat].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';'))).join('\r\n');
+ dl('kuhnya-raspil.csv','﻿'+csv,'text/csv');
+}
 function kdCsv(){
  const rows=[['Модуль','Ряд','Ширина, мм','Высота, мм','Двери','Ящики','ЛДСП, м²','Фасад, м²','Кромка, м','Петли','Направляющие','Ножки','Цена']];
  KD.modules.forEach(m=>{const h=kdH(m),w=m.w||600,d=600;
@@ -1697,6 +1721,18 @@ function kd3Box(scene,TH,m,x,y,depth,s,ops,pick){
    const hd=box(metal,w/2-.06,cy-.008,zf+t,w/2+.06,cy+.008,zf+t+.02,pv);hd.userData.openable=pv;pick.push(hd);
    box(bm,t+.03,cy-fh/2+.03,t+.02,w-t-.03,cy+fh/2-.03,d-.04,pv);
    pv.userData.slide={axis:'z',open:Math.min(.34,Math.max(.1,d-.1))};pv.userData.isOpen=false;ops.push(pv);}
+ }else if(m.lift==='aventos'){
+  const pv=new TH.Group();pv.position.set(w/2,h,zf);g.add(pv);
+  const pan=box(fm,t,-h+2,0,w-t,0,t,pv);
+  const hd=box(metal,w/2-.06,-h+6,t/2,w/2+.06,-h+4,t/2+.02,pv);hd.userData.openable=pv;pick.push(hd);
+  pan.userData.openable=pv;pick.push(pan);
+  pv.userData.door={axis:'x',open:-1.75};pv.userData.isOpen=false;ops.push(pv);
+ }else if(m.sliding){
+  const fw=(w-2*t-2)/2;
+  for(let i=0;i<2;i++){const pv=new TH.Group();pv.position.set(t+i*fw,h/2,zf);g.add(pv);
+   const pan=box(fm,0,-h/2+2,0,fw,h/2-2,t,pv);pan.userData.openable=pv;pick.push(pan);
+   const hd=box(metal,fw/2-.05,-.06,t/2,fw/2+.05,.06,t/2+.02,pv);hd.userData.openable=pv;pick.push(hd);
+   pv.userData.slide={axis:'x',open:i===0?fw:-fw};pv.userData.isOpen=false;ops.push(pv);}
  }else if(doorN){
   const fw=(w-2*t-2)/doorN;
   for(let i=0;i<doorN;i++){const right=i===doorN-1,left=!right,pv=new TH.Group();
@@ -1758,7 +1794,7 @@ function renderKitchen(){
    <div class="row" style="margin-left:auto"><input id="kdName" type="text" value="${esc(KD.name||'Кухня')}" title="Название">
    <label class="chk">Комната, мм <input id="kdRoom" type="number" value="${KD.roomW||3000}" style="width:90px"></label>
    <button class="sm" data-kd="kind">${KD.kind==='wardrobe'?'Шкафы':'Кухня'}</button><button class="sm ${KD_MODE==='schema'?'pri':''}" data-kd="mode-schema">Схема</button><button class="sm ${KD_MODE==='3d'?'pri':''}" data-kd="mode-3d">3D</button>
-   <button class="sm" data-kd="my">Мои</button><button class="sm" data-kd="json">JSON</button><button class="sm" data-kd="upload">Загрузить</button><button class="sm" data-kd="new">Новая</button><button class="sm" data-kd="save">Сохранить</button><button class="sm" data-kd="csv">Excel</button><button class="sm" data-kd="pdf">PDF</button><button class="pri sm" data-kd="kp">КП клиенту</button></div></div>
+   <button class="sm" data-kd="my">Мои</button><button class="sm" data-kd="json">JSON</button><button class="sm" data-kd="upload">Загрузить</button><button class="sm" data-kd="new">Новая</button><button class="sm" data-kd="save">Сохранить</button><button class="sm" data-kd="csv">Excel</button><button class="sm" data-kd="cut">Раскрой</button><button class="sm" data-kd="pdf">PDF</button><button class="pri sm" data-kd="kp">КП клиенту</button></div></div>
   <div class="kdgrid"><div class="kdstage"><div class="kdgroup" style="margin-top:0">${KD_MODE==='3d'?'3D · вращайте мышью':'Схема'}</div><div class="kdinsp" id="kdInsp"></div><div id="kdSvg" class="kdsvgwrap"></div><div id="kd3d" class="kd3dwrap" style="${KD_MODE==='3d'?'':'display:none'}"></div><div class="kdtotal" id="kdTotal"></div></div>
    <aside class="kdlib"><div class="kdtabs">${[['lib','Библиотека'],['mat','Материалы'],['fit','Фурнитура'],['cost','Смета'],['set','Параметры']].map(([k,n])=>`<button data-kdt="${k}" class="${KD_TAB===k?'on':''}">${n}</button>`).join('')}</div><div id="kdPane"></div></aside></div></section>`;
  const name=document.querySelector('#kdName'),room=document.querySelector('#kdRoom');
@@ -1782,6 +1818,7 @@ document.addEventListener('click',e=>{
  else if(a==='new')kdNew();
  else if(a==='save'){kdSave();const t=document.querySelector('#kdTotal');if(t)t.insertAdjacentHTML('beforeend',' <span style="color:#7fe3c3">сохранено</span>');}
  else if(a==='csv')kdCsv();
+ else if(a==='cut')kdCut();
  else if(a==='pdf')window.print();
  else if(a==='kp')kdKp();
  else if(a==='del')kdDel();
