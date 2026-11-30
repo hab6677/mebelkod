@@ -120,6 +120,11 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3info:empty{display:none}
 .d3obj{background:rgba(9,14,17,.95);border:1px solid #2d3b43;border-radius:8px;padding:8px 9px;font-size:12px;color:#dbe6ea}
 .d3obj .d3g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}
+.d3plist{display:flex;flex-direction:column;gap:1px;max-height:168px;overflow:auto;margin:4px 0;font:600 10.5px ui-monospace,Consolas,monospace;color:#9fb3bc}
+.d3prow{display:flex;gap:6px;align-items:baseline;border-bottom:1px solid #1b2429;padding:2px 0}
+.d3prow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d3prow b{color:#e6eef1;font-weight:600}
+.d3prow i{font-style:normal;color:#7d8f98}
 .d3obj label{display:flex;flex-direction:column;font-size:10px;color:#9fb3bc;gap:2px}
 .d3obj input{width:100%;background:#0e1619;border:1px solid #2d3b43;color:#e6eef1;border-radius:4px;padding:3px 4px;font:600 11px ui-monospace,Consolas,monospace}
 .d3obj .d3t{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -1174,7 +1179,7 @@ function r3Add(){
  if(!R3||!R3.rmAdd)return;
  const sel=document.querySelector('#r3room'),i=sel?+sel.value||0:0;
  const r=(R3.rooms&&R3.rooms[i])||{x:0,z:0};
- R3.rmAdd(i,{id:uid(),w:600,d:600,h:720,x:null,z:null,rot:0,mat:'#c9a36b',body:'#efe8da'});
+ R3.rmAdd(i,{id:uid(),w:600,d:600,h:720,x:null,z:null,rot:0,mat:'#c9a36b',body:'#efe8da',thick:16,backT:3,faceT:18,doors:2,shelves:1,row:'low'});
 }
 function stop3D(){if(!R3)return;cancelAnimationFrame(R3.raf);R3.ro.disconnect();R3.renderer.dispose();R3=null;}
 function makeLabel(txt,col='#111'){const c=document.createElement('canvas'),x=c.getContext('2d'),f=34;x.font=`bold ${f}px Arial`;c.width=Math.ceil(x.measureText(txt).width)+20;c.height=f+16;x.font=`bold ${f}px Arial`;x.fillStyle='rgba(255,255,255,.88)';x.fillRect(0,0,c.width,c.height);x.fillStyle=col;x.textBaseline='middle';x.fillText(txt,10,c.height/2);
@@ -1314,16 +1319,22 @@ function start3D(el,list){
  const rmStore=()=>{try{return JSON.parse(localStorage.getItem('mebelkod-room-modules')||'{}');}catch(e){return {};}};
  const rmSaveStore=v=>{try{localStorage.setItem('mebelkod-room-modules',JSON.stringify(v));}catch(e){}};
  const rmData=rmStore();
+ const rmRows=it=>rmPanels(it).map(pn=>'<div class="d3prow"><span>'+pn.n+'</span><b>'+(pn.x1-pn.x0)+'×'+(pn.y1-pn.y0)+'×'+(pn.z1-pn.z0)+'</b></div>').join('');
  const rmProps=it=>{
   const box=document.querySelector('#r3info');if(!box)return;
   if(!it){box.innerHTML='';return;}
   box.innerHTML='<div class="d3obj"><div class="d3t"><b>Модуль '+it.w+'×'+it.d+'×'+it.h+'</b><button class="sm" data-rm="close">✕</button></div>'
    +'<div class="d3g"><label>Ш<input type="number" data-rmf="w" value="'+it.w+'"></label><label>Г<input type="number" data-rmf="d" value="'+it.d+'"></label><label>В<input type="number" data-rmf="h" value="'+it.h+'"></label>'
    +'<label>X<input type="number" data-rmf="x" value="'+Math.round(it.x)+'"></label><label>Z<input type="number" data-rmf="z" value="'+Math.round(it.z)+'"></label><label>∠<input type="number" data-rmf="rot" value="'+Math.round(it.rot||0)+'"></label></div>'
+   +'<div class="d3g"><label>Толщина<input type="number" data-rmf="thick" value="'+(it.thick||16)+'"></label></div>'
+   +'<div class="d3plist">'+rmRows(it)+'</div>'
    +'<div class="d3b"><button class="sm" data-rm="rl">−90°</button><button class="sm" data-rm="rr">+90°</button><button class="sm" data-rm="del">Удалить</button></div></div>';
   box.oninput=e=>{const f=e.target.dataset.rmf;if(!f)return;
-   const v=Math.max(f==='rot'?-360:100,Math.round(+e.target.value||0));it[f]=v;
-   if(f==='w'||f==='d'||f==='h')rmRebuild(it);else rmPlace(it);
+   let v=Math.round(+e.target.value||0);
+   if(f==='w'||f==='d'||f==='h')v=Math.max(100,v);
+   if(f==='thick')v=Math.max(3,Math.min(40,v));
+   it[f]=v;
+   if(f==='w'||f==='d'||f==='h'||f==='thick'){rmRebuild(it);const pl=box.querySelector('.d3plist');if(pl)pl.innerHTML=rmRows(it);}else rmPlace(it);
    rmPersist();};
   box.onclick=e=>{const a=e.target.closest('[data-rm]');if(!a)return;const act=a.dataset.rm;
    if(act==='close'){rmSel=null;rmProps(null);return;}
@@ -1339,11 +1350,41 @@ function start3D(el,list){
  const rmPlace=it=>{const g=rmGroups[it.id]&&rmGroups[it.id].g;if(!g)return;
   g.position.set((it.x||0)*s,0,(it.z||0)*s);g.rotation.y=-(it.rot||0)*Math.PI/180;};
  const rmRebuild=it=>{const g=rmGroups[it.id];if(g){scene.remove(g.g);g.g.traverse(o=>{if(o.isMesh)o.geometry.dispose();});delete rmGroups[it.id];}rmBuild(it);};
+ const rmPanels=it=>{
+  const t=+(it.thick||16),bt=+(it.backT||3),ft=+(it.faceT||18),w=it.w,h=it.h,d=it.d;
+  const P=[],add=(n,mat,x0,y0,z0,x1,y1,z1)=>P.push({n,mat,x0,y0,z0,x1,y1,z1});
+  const body=it.body||'#efe8da',fac=it.mat||'#c9a36b';
+  add('Бок левый',body,0,0,0,t,h,d);
+  add('Бок правый',body,w-t,0,0,w,h,d);
+  add('Дно',body,t,0,0,w-t,t,d-bt);
+  add('Крыша',body,t,h-t,0,w-t,h,d);
+  add('Задняя стенка','#d7cfc0',t,t,0,w-t,h-t,bt);
+  const ns=Math.max(0,it.shelves||0);
+  for(let i=1;i<=ns;i++){const y=t+(h-2*t)*i/(ns+1);add('Полка '+i,body,t,y-t/2,bt,w-t,y+t/2,d-2);}
+  const n=Math.max(0,it.doors||0);
+  if(n){const gap=2,leaf=(w-(n+1)*gap)/n;
+   for(let i=0;i<n;i++){const x0=gap+i*(leaf+gap);add('Фасад '+(i+1),fac,x0,2,d,x0+leaf,h-2,d+ft);}}
+  return P;
+ };
  const rmBuild=it=>{
-  const m={id:it.id,w:it.w,d:it.d,h:it.h,doors:2,drawers:0,shelves:1,row:'low',mat:it.mat,body:it.body,plinth:1,handle:'bar_h',hinge:'blum',slide:'blum',lift:'gas'};
   const ops=[],pick=[];
-  const g=kd3Box(scene,TH,m,0,0,it.d,s,ops,pick);
-  g.userData.rmId=it.id;rmGroups[it.id]={g,ops,pick};rmPlace(it);
+  const g=new TH.Group();g.userData.rmId=it.id;scene.add(g);
+  const edgeMat=new TH.LineBasicMaterial({color:0x2b3238,transparent:true,opacity:.5});
+  rmPanels(it).forEach(pn=>{
+   const mat=new TH.MeshStandardMaterial({color:new TH.Color(pn.mat),roughness:.62,metalness:.02});
+   const geo=new TH.BoxGeometry((pn.x1-pn.x0)*s,(pn.y1-pn.y0)*s,(pn.z1-pn.z0)*s);
+   const mesh=new TH.Mesh(geo,mat);
+   mesh.position.set((pn.x0+pn.x1)/2*s,(pn.y0+pn.y1)/2*s,(pn.z0+pn.z1)/2*s);
+   mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);pick.push(mesh);
+   const eg=new TH.LineSegments(new TH.EdgesGeometry(geo),edgeMat);
+   eg.position.copy(mesh.position);g.add(eg);
+  });
+  if((it.row||'low')==='low'){
+   const ph=Math.min(100,it.h*.2),ins=50;
+   const pl=new TH.Mesh(new TH.BoxGeometry((it.w-2*ins)*s,ph*s,(it.d-ins)*s),new TH.MeshStandardMaterial({color:0x24282a,roughness:.8}));
+   pl.position.set(it.w/2*s,ph/2*s,(it.d-ins)/2*s);pl.castShadow=true;g.add(pl);
+  }
+  rmGroups[it.id]={g,ops,pick};rmPlace(it);
   return g;
  };
  const rmPickables=()=>{const o=[];Object.values(rmGroups).forEach(x=>{x.g.traverse(n=>{if(n.isMesh)o.push(n);});});return o;};
@@ -1417,7 +1458,7 @@ function start3D(el,list){
   else{st.r=.01;st.tg.set(cx,1.55,cz);st.ph=Math.PI/2;}
   cam.updateProjectionMatrix();}else if(v==='top'){st.r=size*1.8;st.tg.set(cx,0,cz);st.ph=.06;st.th=0;st.inRoom=false;}else{st.r=size*1.7;st.tg.set(cx,Hmax*s/2,cz);st.ph=.95;st.inRoom=false;}}};
  let fT=performance.now(),fC=0;
- const loop=()=>{upd();renderer.render(scene,cam);fC++;const t=performance.now();if(t-fT>=500){const box=el.querySelector('#d3fps');if(box)box.textContent=Math.round(fC*1000/(t-fT))+' FPS · '+renderer.info.render.triangles.toLocaleString('ru')+' тр.';fT=t;fC=0;}R3.raf=requestAnimationFrame(loop);};loop();}
+ const loop=()=>{upd();renderer.render(scene,cam);fC++;const t=performance.now();if(t-fT>=500){const box=el.querySelector('#d3fps');if(box)box.textContent=Math.round(fC*1000/(t-fT))+' FPS · '+renderer.info.render.triangles.toLocaleString('ru')+' тр.';fT=t;fC=0;}if(!R3)return;R3.raf=requestAnimationFrame(loop);};loop();}
 /* ---------- фото: добавление и пометки ---------- */
 function compress(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.82));};img.onerror=()=>{URL.revokeObjectURL(url);rej();};img.src=url;});}
 function addPhotos(path,cap){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cap)inp.setAttribute('capture','environment');else inp.multiple=true;
