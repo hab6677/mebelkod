@@ -1391,7 +1391,9 @@ function start3D(el,list){
    +'<div id="rmMat"></div>'
    +'<div class="d3g"><label>Толщина<input type="number" data-rmf="thick" value="'+(it.thick||16)+'"></label></div>'
    +'<div class="d3plist">'+rmRows(it)+'</div>'
-   +'<div class="d3b"><button class="sm" data-rm="rl">−90°</button><button class="sm" data-rm="rr">+90°</button><button class="sm" data-rm="del">Удалить</button></div></div>';
+   +'<div class="d3b"><button class="sm" data-rm="rl">−90°</button><button class="sm" data-rm="rr">+90°</button>'
+   +'<button class="sm" data-rm="ghost">'+(it.ghost?'Обычный вид':'Прозрачный вид')+'</button>'
+   +'<button class="sm" data-rm="del">Удалить</button></div></div>';
   box.oninput=e=>{const pn=e.target.dataset.pt;
    if(pn){it.pt=it.pt||{};it.pt[pn]=Math.max(1,Math.min(40,Math.round(+e.target.value||0)));
     rmRebuild(it);rmRowsFix(box,it);rmPersist();return;}
@@ -1409,6 +1411,7 @@ function start3D(el,list){
    if(!a)return;const act=a.dataset.rm;
    if(act==='close'){rmSel=null;rmProps(null);return;}
    if(act==='del'){rmRemove(it);return;}
+   if(act==='ghost'){it.ghost=!it.ghost;rmRebuild(it);rmProps(it);rmPersist();return;}
    it.rot=(it.rot||0)+(act==='rr'?90:-90);rmPlace(it);rmPersist();rmProps(it);};
  };
  const rmPersist=()=>{const idx=+((document.querySelector('#r3room')||{}).value||0);
@@ -1451,7 +1454,8 @@ function start3D(el,list){
   rmPanels(it).forEach(pn=>{
    const tx=(it.ptex&&it.ptex[pn.n])?rmGetTex(it.ptex[pn.n]):null;
    const col=(it.pcol&&it.pcol[pn.n])||pn.mat;
-   const mat=new TH.MeshStandardMaterial({color:new TH.Color(tx?'#ffffff':col),map:tx||null,roughness:.62,metalness:.02});
+   const mat=new TH.MeshStandardMaterial({color:new TH.Color(tx?'#ffffff':col),map:tx||null,roughness:.62,metalness:.02,
+     transparent:!!it.ghost,opacity:it.ghost?.38:1,depthWrite:!it.ghost});
    const geo=new TH.BoxGeometry((pn.x1-pn.x0)*s,(pn.y1-pn.y0)*s,(pn.z1-pn.z0)*s);
    const mesh=new TH.Mesh(geo,mat);
    mesh.position.set((pn.x0+pn.x1)/2*s,(pn.y0+pn.y1)/2*s,(pn.z0+pn.z1)/2*s);
@@ -1461,7 +1465,8 @@ function start3D(el,list){
   });
   if((it.row||'low')==='low'){
    const ph=Math.min(100,it.h*.2),ins=50;
-   const pl=new TH.Mesh(new TH.BoxGeometry((it.w-2*ins)*s,ph*s,(it.d-ins)*s),new TH.MeshStandardMaterial({color:0x24282a,roughness:.8}));
+   const pl=new TH.Mesh(new TH.BoxGeometry((it.w-2*ins)*s,ph*s,(it.d-ins)*s),new TH.MeshStandardMaterial({color:0x24282a,roughness:.8,
+     transparent:!!it.ghost,opacity:it.ghost?.38:1,depthWrite:!it.ghost}));
    pl.position.set(it.w/2*s,ph/2*s,(it.d-ins)/2*s);pl.castShadow=true;g.add(pl);
   }
   rmGroups[it.id]={g,ops,pick};rmPlace(it);
