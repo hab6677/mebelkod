@@ -1502,11 +1502,21 @@ function start3D(el,list){
   if(baseH>0){
    const gm=o=>{o.castShadow=true;return o;};
    if(it.legs){
-    const lw=40,ins=45,lm=new TH.MeshStandardMaterial({color:0x8b9096,roughness:.45,metalness:.55,
+    const lm=new TH.MeshStandardMaterial({color:0xa7aeb4,roughness:.3,metalness:.85,
       transparent:!!it.ghost,opacity:it.ghost?.38:1,depthWrite:!it.ghost});
-    [[ins,ins],[it.w-ins,ins],[ins,it.d-ins],[it.w-ins,it.d-ins]].forEach(q=>{
-     const leg=gm(new TH.Mesh(new TH.BoxGeometry(lw*s,baseH*s,lw*s),lm));
-     leg.position.set(q[0]*s,baseH/2*s,q[1]*s);g.add(leg);});
+    const ins=45,footR=24,footH=8,shaftR=15,plate=56,plateH=4;
+    const shaftH=Math.max(4,baseH-footH-plateH);
+    const footG=new TH.CylinderGeometry(footR*s,footR*s*.92,footH*s,16),
+          shaftG=new TH.CylinderGeometry(shaftR*s,shaftR*s,shaftH*s,14),
+          plateG=new TH.BoxGeometry(plate*s,plateH*s,plate*s);
+    const cols=it.w>1200?[ins,it.w/2,it.w-ins]:[ins,it.w-ins];
+    [ins,it.d-ins].forEach(cz=>cols.forEach(cx=>{
+     const grp=new TH.Group();grp.position.set(cx*s,0,cz*s);
+     const foot=gm(new TH.Mesh(footG,lm));foot.position.y=footH/2*s;grp.add(foot);
+     const shaft=gm(new TH.Mesh(shaftG,lm));shaft.position.y=(footH+shaftH/2)*s;grp.add(shaft);
+     const top=gm(new TH.Mesh(plateG,lm));top.position.y=(baseH-plateH/2)*s;grp.add(top);
+     g.add(grp);
+    }));
    }else{
     const ins=50;
     const pl=gm(new TH.Mesh(new TH.BoxGeometry((it.w-2*ins)*s,baseH*s,(it.d-ins-20)*s),new TH.MeshStandardMaterial({color:0x24282a,roughness:.85,
