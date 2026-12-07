@@ -129,6 +129,8 @@ input[type=checkbox]{width:20px;height:20px;flex:none}
 .d3psel{font:600 10.5px system-ui;color:#7fc7e8;min-height:12px;margin:2px 0 4px}
 .d3g input[type=checkbox]{width:13px;height:13px;margin:0;accent-color:#c9a36b}
 .d3hint{font-size:9.5px;color:#7d909a;margin:2px 0 4px}
+.d3sub{font:700 10px system-ui;color:#c9a36b;text-transform:uppercase;letter-spacing:.06em;margin:8px 0 3px}
+.d3tot span,.d3tot b{color:#e9c98f}
 .d3sl{display:flex;gap:6px;margin:5px 0}
 .d3sl label{flex:1;display:flex;flex-direction:column;gap:2px;font-size:10px;color:#9fb3bc}
 .d3sl select{width:100%;background:#0e1619;border:1px solid #2d3b43;color:#e6eef1;border-radius:4px;padding:2px 3px;font:600 10.5px system-ui}
@@ -1389,7 +1391,7 @@ function start3D(el,list){
    +'<input type="number" data-pt="'+pn.n+'" value="'+pn.t+'">'
    +'<b data-dim="'+pn.n+'">'+(pn.x1-pn.x0)+'×'+(pn.y1-pn.y0)+'×'+(pn.z1-pn.z0)+'</b></div>').join('');
  const rmSelect=(f,opts,cur)=>'<select data-rmf="'+f+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
- const rmRefresh=(box,it)=>{const pl=box&&box.querySelector('.d3plist');if(pl)pl.innerHTML=rmRows(it);if(rmSelPanel)rmPaint(it,rmSelPanel);};
+ const rmRefresh=(box,it)=>{const pl=box&&box.querySelector('.d3plist');if(pl)pl.innerHTML=rmRows(it);const hd=box&&box.querySelector('#rmHard');if(hd)hd.innerHTML=rmHardRows(it);const cs=box&&box.querySelector('#rmCost');if(cs)cs.innerHTML=rmCostRows(it);if(rmSelPanel)rmPaint(it,rmSelPanel);};
  const rmRowsFix=(box,it)=>{rmPanels(it).forEach(pn=>{const el=box.querySelector('[data-dim="'+pn.n+'"]');
    if(el)el.textContent=(pn.x1-pn.x0)+'×'+(pn.y1-pn.y0)+'×'+(pn.z1-pn.z0);});};
  const rmProps=it=>{
@@ -1410,6 +1412,12 @@ function start3D(el,list){
    +'<label>Верх'+rmSelect('top',[['roof','Крыша'],['overlay','Накладная'],['strips','Две планки'],['none','Нет']],it.top||'roof')+'</label></div>'
    +'<div class="d3sl"><label>Задняя'+rmSelect('back',[['overlay','Накладная'],['groove','В паз']],it.back||'overlay')+'</label>'
    +'<label>Зазор'+rmSelect('gap',[['2','2 мм'],['3','3 мм'],['4','4 мм']],String(it.gap==null?2:it.gap))+'</label></div>'
+   +'<div class="d3sl"><label>Крепёж'+rmSelect('fix',[['euro','Евровинты'],['excenter','Эксцентрики']],it.fix||'euro')+'</label>'
+   +'<label>Ящики'+rmSelect('slides',[['tandem','Тандем'],['telescopic','Телескоп']],it.slides||'tandem')+'</label></div>'
+   +'<div class="d3sl"><label>Полки'+rmSelect('shelfSup',[['pins','Полкодержатели'],['rafix','Рафиксы']],it.shelfSup||'pins')+'</label>'
+   +'<label>Открывание'+rmSelect('open',[['handles','Ручки'],['push','Push']],it.open||'handles')+'</label></div>'
+   +'<div class="d3sub">Фурнитура <button class="sm" data-rm="csv">Детали CSV</button></div><div id="rmHard"></div>'
+   +'<div class="d3sub">Смета</div><div id="rmCost"></div>'
    +'<div class="d3g"><label>Двери<input type="number" data-rmf="doors" value="'+(it.doors==null?2:it.doors)+'"></label>'
    +'<label>Ящики<input type="number" data-rmf="drawers" value="'+(it.drawers||0)+'"></label>'
    +'<label>Полки<input type="number" data-rmf="shelves" value="'+(it.shelves||0)+'"></label></div>'
@@ -1418,7 +1426,9 @@ function start3D(el,list){
    +'<div class="d3b"><button class="sm" data-rm="rl">−90°</button><button class="sm" data-rm="rr">+90°</button>'
    +'<button class="sm" data-rm="ghost">'+(it.ghost?'Обычный вид':'Прозрачный вид')+'</button>'
    +'<button class="sm" data-rm="del">Удалить</button></div></div>';
-  box.oninput=e=>{const rc=e.target.dataset.rmc;
+  const hd=box.querySelector('#rmHard');if(hd)hd.innerHTML=rmHardRows(it);
+   const cs=box.querySelector('#rmCost');if(cs)cs.innerHTML=rmCostRows(it);
+   box.oninput=e=>{const rc=e.target.dataset.rmc;
    if(rc){it[rc]=!!e.target.checked;
     if(rc==='legs'&&it.legs)it.plinth=false;
     if(rc==='plinth'&&it.plinth!==false)it.legs=false;
@@ -1431,6 +1441,9 @@ function start3D(el,list){
     it[f]=f==='gap'?+e.target.value:e.target.value;
     if(f==='kind')rmApplyPreset(it,e.target.value);
     if(f==='baseMode'){it.legs=e.target.value==='legs';it.plinth=e.target.value==='box';}
+    if(f==='fix'||f==='slides'||f==='shelfSup'||f==='open'){const hd2=box.querySelector('#rmHard');
+     if(hd2)hd2.innerHTML=rmHardRows(it);
+     const cs2=box.querySelector('#rmCost');if(cs2)cs2.innerHTML=rmCostRows(it);rmPersist();return;}
     rmRebuild(it);rmPersist();rmProps(it);return;}
    let v=Math.round(+e.target.value||0);
    if(f==='w'||f==='d'||f==='h')v=Math.max(100,v);
@@ -1450,6 +1463,7 @@ function start3D(el,list){
    if(!a)return;const act=a.dataset.rm;
    if(act==='close'){rmSel=null;rmProps(null);return;}
    if(act==='del'){rmRemove(it);return;}
+   if(act==='csv'){rmCsv(it);return;}
    if(act==='ghost'){it.ghost=!it.ghost;rmRebuild(it);rmProps(it);rmPersist();return;}
    it.rot=(it.rot||0)+(act==='rr'?90:-90);rmPlace(it);rmPersist();rmProps(it);};
  };
@@ -1488,6 +1502,57 @@ function start3D(el,list){
   const m=rmBaseMode(it);if(m!=='legs'&&m!=='box')return 0;
   const v=m==='legs'?(it.legH==null?100:it.legH):(it.plinthH==null?100:it.plinthH);
   return Math.max(0,Math.min(400,Math.min(v,it.h-120)));
+ };
+ const rmHardware=it=>{
+  const h=it.h,dn=Math.max(0,it.drawers||0),n=Math.max(0,it.doors||0),ns=Math.max(0,it.shelves||0);
+  const H=[],add=(nm,q,u)=>{if(q>0)H.push({n:nm,q:q,u:u||'шт'});};
+  const perDoor=h<=900?2:(h<=1600?3:4);
+  const nf=dn?0:n;
+  if(nf)add('Петля',nf*perDoor);
+  if(dn)add('Направляющие '+(it.slides==='telescopic'?'телескоп':'тандем'),dn,'компл');
+  if(it.open==='push')add('Толкатель push',nf+dn);else add('Ручка',nf+dn);
+  add(it.shelfSup==='rafix'?'Рафикс':'Полкодержатель',ns*4);
+  const ex=it.fix==='excenter';
+  add(ex?'Эксцентрик':'Евровинт',(it.bottom==='none'?0:4)+(it.top==='none'?0:4));
+  if(ex)add('Шкант',8);
+  if(rmBaseMode(it)==='legs')add('Ножка',(it.w>1200?6:4));
+  return H;
+ };
+ const rmHardRows=it=>rmHardware(it).map(x=>'<div class="d3prow"><span>'+x.n+'</span><b>'+x.q+' '+x.u+'</b></div>').join('');
+ const rmCsv=it=>{
+  const rows=[['Деталь','Длина, мм','Ширина, мм','Толщина, мм','Кол-во']];
+  const cnt={};
+  rmPanels(it).forEach(x=>{const d=[x.x1-x.x0,x.y1-x.y0,x.z1-x.z0].sort((a,b)=>b-a);
+   const nm=x.n.replace(/ (левый|правый)$/,'').replace(/\d+/g,'').replace(/\s+/g,' ').trim();
+   const k=[nm,Math.round(d[0]),Math.round(d[1]),Math.round(x.t)].join('|');
+   cnt[k]=(cnt[k]||0)+1;});
+  Object.keys(cnt).forEach(k=>{const a=k.split('|');rows.push([a[0],+a[1],+a[2],+a[3],cnt[k]]);});
+  rows.push([]);rows.push(['Фурнитура','Кол-во']);
+  rmHardware(it).forEach(x=>rows.push([x.n,x.q+' '+x.u]));
+  dl('modul-detali.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv');
+ };
+ const rmCost=it=>{
+  const P=(typeof DS_PRICE!=='undefined'&&DS_PRICE)||{};
+  const pn=rmPanels(it),L=[],add=(n,q,u,p)=>{if(q>0)L.push({n,q,u,p:p||0,s:Math.round(q*(p||0))});};
+  let body=0,fac=0,edge=0;
+  pn.forEach(x=>{const d=[x.x1-x.x0,x.y1-x.y0,x.z1-x.z0].sort((a,b)=>b-a),a=d[0]*d[1]/1e6,per=2*(d[0]+d[1])/1000;
+   if(x.n.indexOf('Фасад')===0){fac+=a;edge+=per;}
+   else if(x.n.indexOf('Задняя')===0){}
+   else{body+=a;edge+=per;}});
+  add('ЛДСП корпус',body,'м²',P.ldsp_m2);
+  add('Фасады',fac,'м²',P.facade_m2);
+  add('Кромка',edge,'м',P.pvc_m);
+  rmHardware(it).forEach(x=>{
+   const key=x.n.indexOf('Петля')===0?'hinge':x.n.indexOf('Направляющие')===0?'slide':
+     x.n.indexOf('Ножка')===0?'leg':x.n.indexOf('Ручка')===0?'handle':null;
+   add(x.n,x.q,x.u,key?P[key]:0);
+  });
+  const total=L.reduce((a,x)=>a+x.s,0);
+  return {lines:L,total};
+ };
+ const rmCostRows=it=>{const c=rmCost(it);
+  return c.lines.map(x=>'<div class="d3prow"><span>'+x.n+'</span><b>'+(x.p?'₽'+x.s:'—')+'</b></div>').join('')
+   +'<div class="d3prow d3tot"><span>Итого</span><b>₽'+c.total+'</b></div>';
  };
  const rmPanels=it=>{
   const w=it.w,h=it.h,d=it.d,b=rmBaseH(it),gap=+(it.gap==null?2:it.gap)||0;
